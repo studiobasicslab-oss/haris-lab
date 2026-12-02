@@ -150,6 +150,29 @@ export default function Home() {
             <p className="font-sans-modern text-sm md:text-base text-[var(--text-sub)] max-w-xl mx-auto leading-relaxed">
               A single curated portal connecting all of our games, tools, visual artwork, culinary notebooks, and video archives.
             </p>
+
+            {/* Seasonal Christmas Corner Spotlight */}
+            <div className="mt-7 max-w-2xl mx-auto rounded-2xl border border-[#B08938]/55 bg-[#234331]/90 text-[#F5EEDC] px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg text-left">
+              <div>
+                <p className="text-[10px] font-telemetry uppercase tracking-[0.22em] text-[#E2C275]">
+                  HARI&apos;S LAB · FESTIVE COLLECTION
+                </p>
+                <p className="font-display text-xl sm:text-2xl text-[#F5EEDC] leading-tight mt-0.5">
+                  Christmas Corner &amp; The Christmas Table
+                </p>
+                <p className="font-sans-modern text-xs text-[#F5EEDC]/80 mt-0.5">
+                  25-day flip activity calendar, 47 international recipes across 8 chapters, custom card studio, gift guide &amp; planners.
+                </p>
+              </div>
+              <Link
+                href="/christmas-corner"
+                onClick={() => labAudio.playChime()}
+                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#8B2635] hover:bg-[#a02e3f] text-[#F5EEDC] text-xs font-telemetry font-semibold tracking-wide border border-[#E2C275]/45 transition"
+              >
+                <span>Explore the Season</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </motion.div>
         </header>
 

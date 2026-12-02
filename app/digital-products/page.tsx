@@ -360,6 +360,58 @@ export default function DigitalProductsPage() {
           </motion.div>
         </section>
 
+        {/* SEASONAL DIGITAL EDITION: THE CHRISTMAS TABLE (VERSION 1) */}
+        <section id="christmas-table" className="mb-16 scroll-mt-24">
+          <div className="rounded-3xl border-2 border-[#B08938]/50 bg-gradient-to-br from-[#234331] via-[#1b3426] to-[#14251c] text-[#F5EEDC] p-6 sm:p-10 relative overflow-hidden shadow-xl">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl overflow-hidden border-2 border-[#B08938]/45 shadow-2xl">
+                  <img
+                    src="/christmas/cookbook-cover.jpg"
+                    alt="The Christmas Table Version 1 International Cookbook"
+                    className="w-full h-64 sm:h-72 object-cover"
+                  />
+                </div>
+              </div>
+              <div className="lg:col-span-7 space-y-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-telemetry">
+                  <span className="px-3 py-1 rounded-full bg-[#8B2635] text-[#F5EEDC] border border-[#E2C275]/40 font-semibold">
+                    COMPLETE EDITION
+                  </span>
+                  <span className="px-2.5 py-1 rounded-full bg-white/10 text-[#E2C275] border border-[#E2C275]/30">
+                    47 RECIPES · 8 CHAPTERS
+                  </span>
+                </div>
+                <h2 className="font-display text-4xl sm:text-5xl text-[#F5EEDC] leading-tight">
+                  The Christmas Table
+                </h2>
+                <p className="font-sans-modern text-sm sm:text-base text-[#F5EEDC]/85 leading-relaxed">
+                  An international Christmas cookbook across 8 chapters—featuring all 47 recipes from Milanese Panettone, French Bûche de Noël, German Stollen &amp; Zimtsterne, and Beef Wellington to Roast Turkey, cocktails, and festive brunch.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <a
+                    href="/christmas/The_Christmas_Table_Full_Edition.pdf"
+                    download="The_Christmas_Table_Full_Edition.pdf"
+                    onClick={() => labAudio.playChime()}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#8B2635] hover:bg-[#a02e3f] text-[#F5EEDC] font-telemetry font-bold text-xs tracking-wide border border-[#E2C275]/45 transition"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Full Cookbook (47 Recipes PDF)</span>
+                  </a>
+                  <Link
+                    href="/christmas-corner"
+                    onClick={() => labAudio.playBlip(620)}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#F5EEDC] hover:bg-[#EDE2C8] text-[#234331] font-telemetry font-bold text-xs tracking-wide transition"
+                  >
+                    <span>Visit Christmas Corner</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* HOLIDAY DIGITAL PRODUCT: THE COMPLETE THANKSGIVING COOKBOOK */}
         <section id="thanksgiving-cookbook" className="mb-16 scroll-mt-24">
           <motion.div

@@ -19,6 +19,40 @@ export interface LabPortal {
 }
 
 export const LAB_PORTALS: LabPortal[] = [
+  // --- -0.2 CHRISTMAS CORNER (SEASONAL EDITORIAL HUB) ---
+  {
+    id: "christmas-corner",
+    title: "Christmas Corner",
+    category: "curiosities",
+    categoryLabel: "Festive Collection",
+    badge: "1 December Launch",
+    destinationType: "Internal Webapp",
+    description: "Classic Christmas editorial hub on Hari's Lab: a 25-day festive activity calendar, Christmas bucket list, printable cards & wishes, INR & international gift guide, and holiday planners.",
+    actionText: "Explore Christmas Corner",
+    href: "/christmas-corner",
+    isInternal: true,
+    accentColor: "#8B2635",
+    iconType: "observatory",
+    meta: "haris-lab/christmas-corner",
+  },
+
+  // --- -0.1 THE CHRISTMAS TABLE (INTERNATIONAL COOKBOOK) ---
+  {
+    id: "the-christmas-table",
+    title: "The Christmas Table",
+    category: "digital-products",
+    categoryLabel: "International Cookbook",
+    badge: "47 Recipes · 8 Chapters PDF",
+    destinationType: "Internal Webapp",
+    description: "An international Christmas cookbook across 8 chapters—complete with all 47 kitchen-tested recipes (Beef & Mushroom Wellington, Panettone, Roast Turkey, Stollen, Zimtsterne & more) plus a free downloadable PDF.",
+    actionText: "Open The Christmas Table",
+    href: "/christmas-corner/recipes",
+    isInternal: true,
+    accentColor: "#234331",
+    iconType: "cooking",
+    meta: "47 Recipes • 8 Chapters • Free PDF",
+  },
+
   // --- 0. GAMIFY YOUR LIFE (DIGITAL PRODUCT - INTERNAL VERCEL APP) ---
   {
     id: "gamify-life",

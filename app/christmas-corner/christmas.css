@@ -1,0 +1,109 @@
+.christmas-shell {
+  --xmas-green: #234331;
+  --xmas-green-dark: #183022;
+  --xmas-red: #8b2635;
+  --xmas-red-dark: #6d1c28;
+  --xmas-cream: #f5eedc;
+  --xmas-cream-light: #fbf7ee;
+  --xmas-cream-warm: #ede2c8;
+  --xmas-gold: #b08938;
+  --xmas-gold-soft: rgba(176, 137, 56, 0.25);
+  --xmas-ink: #1f241f;
+  --xmas-ink-muted: #52594f;
+  background-color: var(--xmas-cream);
+  color: var(--xmas-ink);
+  min-height: 100vh;
+}
+
+.xmas-paper-grain {
+  background-color: #f5eedc;
+  background-image:
+    radial-gradient(rgba(35, 67, 49, 0.045) 1px, transparent 0),
+    radial-gradient(rgba(139, 38, 53, 0.03) 1px, transparent 0);
+  background-size: 24px 24px, 37px 37px;
+  background-position: 0 0, 12px 12px;
+}
+
+.xmas-editorial-border {
+  border: 1px solid rgba(35, 67, 49, 0.16);
+}
+
+.xmas-gold-border {
+  border: 1px solid rgba(176, 137, 56, 0.42);
+}
+
+.xmas-font-serif {
+  font-family: var(--font-cormorant), var(--font-instrument), Georgia, serif;
+}
+
+.xmas-font-body {
+  font-family: var(--font-lora), Georgia, serif;
+}
+
+/* 3D Advent Card Flip Utilities */
+.xmas-flip-perspective {
+  perspective: 1200px;
+}
+
+.xmas-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.78s cubic-bezier(0.34, 1.38, 0.64, 1);
+}
+
+.xmas-flip-perspective:hover .xmas-flip-inner.is-interactive:not(.is-flipped) {
+  transform: rotateY(-10deg) translateY(-4px) scale(1.02);
+}
+
+.xmas-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.xmas-flip-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.xmas-flip-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes xmas-bell-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(9deg); }
+  75% { transform: rotate(-9deg); }
+}
+
+.xmas-flip-perspective:hover .xmas-bell-animated {
+  transform-origin: 50% 15%;
+  animation: xmas-bell-sway 0.75s ease-in-out infinite;
+}
+
+@keyframes xmas-star-twinkle {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.14); }
+}
+
+.xmas-flip-perspective:hover .xmas-tree-star {
+  transform-origin: center;
+  animation: xmas-star-twinkle 1.1s ease-in-out infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .christmas-shell {
+    background: #ffffff !important;
+    color: #1a1a1a !important;
+  }
+  .print-break-avoid {
+    break-inside: avoid;
+  }
+}
