@@ -19,6 +19,23 @@ export interface LabPortal {
 }
 
 export const LAB_PORTALS: LabPortal[] = [
+  // --- -0.3 2027 LIFE ADVENTURE JOURNAL ---
+  {
+    id: "planner-2027",
+    title: "2027 – The Life Adventure Journal",
+    category: "digital-products",
+    categoryLabel: "Interactive 2027 Planner",
+    badge: "365-Day Almanac",
+    destinationType: "Internal Webapp",
+    description: "A vintage-explorer 2027 digital planner & scrapbook: Year Dashboard with illustrated expedition map, 365 daily spreads, weekly & monthly chapters, 9 collection trackers, Achievement Passport, Memory Jar, Random Side Quests, and a time-locked Letter to December Me.",
+    actionText: "Open 2027 Journal",
+    href: "/planner-2027",
+    isInternal: true,
+    accentColor: "#244738",
+    iconType: "observatory",
+    meta: "haris-lab/planner-2027 • Local Save",
+  },
+
   // --- -0.2 CHRISTMAS CORNER (SEASONAL EDITORIAL HUB) ---
   {
     id: "christmas-corner",
