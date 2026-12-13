@@ -20,6 +20,7 @@ import TelemetryBar from "../components/TelemetryBar";
 import ProjectCard from "../components/ProjectCard";
 import CuriosityModal from "../components/CuriosityModal";
 import ReflexMiniGame from "../components/ReflexMiniGame";
+import LabSubscribeCard from "../components/LabSubscribeCard";
 import { LAB_PORTALS, THOUGHT_EXPERIMENTS } from "../data/labCatalogue";
 import { labAudio } from "../components/LabAudio";
 
@@ -61,7 +62,7 @@ export default function Home() {
       label: "Curiosities & Hobbies",
       icon: Sparkles,
       count: LAB_PORTALS.filter((p) => p.category === "curiosities").length,
-      description: "Digital art sketches, culinary logs, reading registers, and studio Instagram snapshots",
+      description: "Original comic books, digital art sketches, culinary logs, reading registers, and studio Instagram snapshots",
     },
     {
       id: "broadcasts",
@@ -336,6 +337,12 @@ export default function Home() {
             )}
           </AnimatePresence>
         </main>
+
+        {/* EMAIL DISPATCH / SUBSCRIBE */}
+        <LabSubscribeCard
+          source="home-lab"
+          defaultTopics={["comics", "digital-products", "all-lab"]}
+        />
 
         {/* FOOTER */}
         <footer className="pt-10 border-t border-[var(--border)] font-telemetry text-xs text-[var(--text-muted)] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">

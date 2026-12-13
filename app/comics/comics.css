@@ -1,0 +1,255 @@
+.comic-shell {
+  --comic-paper: #fbf5e6;
+  --comic-paper-deep: #f2e8cf;
+  --comic-white: #fffdf7;
+  --comic-ink: #141414;
+  --comic-crimson: #e11d48;
+  --comic-yellow: #facc15;
+  --comic-cyan: #06b6d4;
+  --comic-cobalt: #2563eb;
+  --comic-muted: #52525b;
+
+  background-color: var(--comic-paper);
+  color: var(--comic-ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-family: var(--font-outfit), system-ui, sans-serif;
+}
+
+/* Subtle Comic Newsprint & Halftone Dot Background */
+.comic-halftone-bg {
+  background-color: #fbf5e6;
+  background-image:
+    radial-gradient(rgba(20, 20, 20, 0.08) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(225, 29, 72, 0.04) 1px, transparent 1px);
+  background-size: 16px 16px, 32px 32px;
+  background-position: 0 0, 8px 8px;
+}
+
+.comic-dots-overlay {
+  background-image: radial-gradient(rgba(20, 20, 20, 0.16) 1.5px, transparent 1.5px);
+  background-size: 9px 9px;
+}
+
+.comic-dots-light {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.5px);
+  background-size: 8px 8px;
+}
+
+/* Comic Typography */
+.comic-title {
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.comic-hand {
+  font-family: var(--font-caveat), cursive;
+}
+
+.comic-typewriter {
+  font-family: var(--font-special-elite), monospace;
+}
+
+.comic-mono {
+  font-family: var(--font-jetbrains), monospace;
+}
+
+/* Crisp Comic Panel Frame */
+.comic-panel {
+  background-color: var(--comic-white);
+  border: 3px solid var(--comic-ink);
+  box-shadow: 6px 6px 0px var(--comic-ink);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.comic-panel-hover:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 9px 9px 0px var(--comic-ink);
+}
+
+.comic-panel-sm {
+  background-color: var(--comic-white);
+  border: 2.5px solid var(--comic-ink);
+  box-shadow: 4px 4px 0px var(--comic-ink);
+}
+
+/* Classic Comic Yellow Narrator Caption Box */
+.comic-caption-box {
+  background-color: #fde047;
+  color: #141414;
+  border: 2.5px solid #141414;
+  box-shadow: 3px 3px 0px #141414;
+}
+
+/* Comic Button */
+.comic-btn {
+  border: 2.5px solid #141414;
+  box-shadow: 4px 4px 0px #141414;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.comic-btn:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 6px 6px 0px #141414;
+}
+
+.comic-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #141414;
+}
+
+/* Speech Bubble */
+.comic-speech-bubble {
+  position: relative;
+  background-color: #ffffff;
+  border: 2.5px solid #141414;
+  border-radius: 1.15rem;
+  box-shadow: 3px 3px 0px #141414;
+}
+
+.comic-speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -12px;
+  left: 24px;
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 12px solid #141414;
+}
+
+.comic-speech-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: -8px;
+  left: 26px;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 2px solid transparent;
+  border-top: 10px solid #ffffff;
+  z-index: 1;
+}
+
+/* Gutter Divider Strip */
+.comic-gutter-rule {
+  height: 6px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #141414 0px,
+    #141414 10px,
+    #facc15 10px,
+    #facc15 20px,
+    #141414 20px,
+    #141414 30px,
+    #e11d48 30px,
+    #e11d48 40px
+  );
+  border-top: 2px solid #141414;
+  border-bottom: 2px solid #141414;
+}
+
+/* Subtle Cover Spin/Tilt */
+.comic-sfx-tag {
+  display: inline-block;
+  transform: rotate(-4deg);
+  text-shadow: 2px 2px 0px #141414;
+}
+
+/* ============================================
+   FULL COMIC BOOK READER & 3D PAGE FLIP
+   ============================================ */
+.comic-reading-desk {
+  background-color: #161822;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(250, 204, 21, 0.09), transparent 65%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 14px 14px;
+}
+
+.comic-book-stage {
+  perspective: 2200px;
+  perspective-origin: 50% 45%;
+}
+
+.comic-book-binding {
+  background-color: #fffdf7;
+  border: 3.5px solid #141414;
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.55),
+    4px 4px 0px #efe6cf,
+    7px 7px 0px #141414,
+    11px 11px 0px #e5dac0,
+    14px 14px 0px #141414;
+}
+
+.comic-spine-crease {
+  background: linear-gradient(
+    90deg,
+    rgba(20, 20, 20, 0.28) 0%,
+    rgba(20, 20, 20, 0.08) 32%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(20, 20, 20, 0.08) 68%,
+    rgba(20, 20, 20, 0.28) 100%
+  );
+}
+
+.comic-gutter-shadow-left {
+  background: linear-gradient(90deg, rgba(20, 20, 20, 0) 0%, rgba(20, 20, 20, 0.22) 100%);
+}
+
+.comic-gutter-shadow-right {
+  background: linear-gradient(270deg, rgba(20, 20, 20, 0) 0%, rgba(20, 20, 20, 0.22) 100%);
+}
+
+/* Interactive Dog-Ear Page Corner Curl */
+.comic-corner-next {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(
+    135deg,
+    transparent 48%,
+    rgba(20, 20, 20, 0.22) 49%,
+    #f5ecd7 52%,
+    #fde047 100%
+  );
+  border-top-left-radius: 6px;
+  transition: width 0.2s ease, height 0.2s ease, filter 0.2s ease;
+  pointer-events: none;
+}
+
+.group:hover .comic-corner-next {
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(-3px -3px 4px rgba(0, 0, 0, 0.35));
+}
+
+.comic-corner-prev {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(
+    225deg,
+    transparent 48%,
+    rgba(20, 20, 20, 0.22) 49%,
+    #f5ecd7 52%,
+    #fde047 100%
+  );
+  border-top-right-radius: 6px;
+  transition: width 0.2s ease, height 0.2s ease, filter 0.2s ease;
+  pointer-events: none;
+}
+
+.group:hover .comic-corner-prev {
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(3px -3px 4px rgba(0, 0, 0, 0.35));
+}

@@ -22,10 +22,12 @@ import {
   BookOpen,
   UtensilsCrossed,
   CheckCircle2,
+  Zap,
 } from "lucide-react";
 import CosmicCanvas from "@/components/CosmicCanvas";
 import { labAudio } from "@/components/LabAudio";
 import { PixelAvatar } from "@/components/gamify-life/PixelAvatar";
+import LabSubscribeCard from "@/components/LabSubscribeCard";
 
 function AutoDownloadManager({
   onAutoDownloadTriggered,
@@ -557,7 +559,42 @@ export default function DigitalProductsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Comic Books & Graphic Stories */}
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 backdrop-blur-xl flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">
+                    <Zap className="w-5 h-5" />
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-telemetry bg-rose-500/15 border border-rose-500/30 text-rose-300">
+                    Digital Comic Press
+                  </span>
+                </div>
+
+                <h4 className="font-display text-2xl text-[var(--text-main)] mb-2">
+                  Hari&apos;s Lab Comic Books
+                </h4>
+                <p className="font-sans-modern text-sm text-[var(--text-sub)] leading-relaxed mb-6">
+                  Original comic books, 4-panel strips, and printable pocket zines written at the studio—featuring a comic-styled reading room and issue archive.
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-[var(--border)] flex items-center justify-between">
+                <span className="text-xs font-telemetry text-[var(--text-muted)]">
+                  /comics • Issue Rack
+                </span>
+                <Link
+                  href="/comics"
+                  onClick={() => labAudio.playChime()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 font-telemetry text-xs hover:bg-rose-500/30 transition"
+                >
+                  <span>Open Comic Press</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+
             {/* VS Code Extensions */}
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-bg)] p-6 backdrop-blur-xl flex flex-col justify-between">
               <div>
@@ -631,6 +668,16 @@ export default function DigitalProductsPage() {
             </div>
           </div>
         </section>
+
+        {/* Email Subscribe */}
+        <div className="mt-16">
+          <LabSubscribeCard
+            source="digital-products"
+            defaultTopics={["digital-products", "comics"]}
+            heading="Get Notified on New Digital Editions & Comics"
+            description="Join the studio dispatch list for new comic book issues, printable guides, and digital product drops."
+          />
+        </div>
 
         {/* Footer */}
         <footer className="mt-16 pt-8 border-t border-[var(--border)] font-telemetry text-xs text-[var(--text-muted)] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">

@@ -14,7 +14,7 @@ export interface LabPortal {
   fileSize?: string;
   pageCount?: number | string;
   accentColor: string;
-  iconType: "game" | "tool" | "youtube" | "pinterest" | "instagram" | "goodreads" | "cooking" | "terminal" | "observatory" | "pdf";
+  iconType: "game" | "tool" | "youtube" | "pinterest" | "instagram" | "goodreads" | "cooking" | "terminal" | "observatory" | "pdf" | "comic";
   meta: string;
 }
 
@@ -213,6 +213,23 @@ export const LAB_PORTALS: LabPortal[] = [
     accentColor: "#ef4444",
     iconType: "youtube",
     meta: "youtube.com/@AMinuteofKnowledge-c6k",
+  },
+
+  // --- 5.5 COMIC BOOKS & GRAPHIC STORIES (DIGITAL PRODUCT IN CURIOSITIES) ---
+  {
+    id: "comic-books",
+    title: "Comic Books & Graphic Stories",
+    category: "curiosities",
+    categoryLabel: "Comic Press & Digital Product",
+    badge: "New Digital Product",
+    destinationType: "Internal Webapp",
+    description: "Original comic books, graphic zines, and 4-panel strips written at Hari's Lab — launching with Issue #01: The Sunday Chronicle. Browse issues, inspect previews, and subscribe for drops.",
+    actionText: "Open Comic Press",
+    href: "/comics",
+    isInternal: true,
+    accentColor: "#e11d48",
+    iconType: "comic",
+    meta: "haris-lab/comics • Comic Edition",
   },
 
   // --- 6. DIGITAL DRAWINGS (PINTEREST) ---

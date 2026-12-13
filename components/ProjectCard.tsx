@@ -13,6 +13,7 @@ import {
   FileText,
   Download,
   Eye,
+  Zap,
 } from "lucide-react";
 import { YoutubeIcon, InstagramIcon, PinterestIcon } from "./BrandIcons";
 import { LabPortal } from "../data/labCatalogue";
@@ -75,6 +76,8 @@ export default function ProjectCard({ portal }: ProjectCardProps) {
         return <Terminal className="w-5 h-5 text-yellow-400" />;
       case "pdf":
         return <FileText className="w-5 h-5 text-amber-400" />;
+      case "comic":
+        return <Zap className="w-5 h-5 text-rose-500" />;
       default:
         return <Sparkles className="w-5 h-5 text-[var(--accent)]" />;
     }
