@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { motion } from "motion/react";
 import {
   ArrowLeft,
@@ -18,7 +17,6 @@ import {
   Tablet,
   Printer,
   Zap,
-  Lock,
 } from "lucide-react";
 import {
   COMICS_CATALOGUE,
@@ -114,12 +112,6 @@ export default function ComicsPage() {
             aria-label="Comic page sections"
             className="flex flex-wrap items-center gap-1.5 comic-mono text-[11px] font-bold"
           >
-            <a
-              href="#sunday-chronicle"
-              className="px-2.5 py-1 border-2 border-[#141414] bg-[#FECDD3] hover:bg-[#FDE047] transition"
-            >
-              Book #01
-            </a>
             <a
               href="#issues"
               className="px-2.5 py-1 border-2 border-[#141414] bg-[#FFFDF7] hover:bg-[#FDE047] transition"
@@ -224,8 +216,8 @@ export default function ComicsPage() {
                     }}
                     className="comic-btn inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFFDF7] text-[#141414] comic-title text-sm tracking-wide cursor-pointer"
                   >
-                    <Eye className="w-4 h-4 text-[#2563EB]" />
-                    <span>Read The Sunday Chronicle (10 Pages)</span>
+                    <BookOpen className="w-4 h-4 text-[#2563EB]" />
+                    <span>Flip Open From Cover →</span>
                   </button>
 
                   <a
@@ -285,207 +277,6 @@ export default function ComicsPage() {
               </div>
             </div>
           </motion.div>
-        </section>
-
-        {/* SECTION DIVIDER */}
-        <div className="comic-gutter-rule" aria-hidden="true" />
-
-        {/* FEATURED BOOK #01: THE SUNDAY CHRONICLE (3-STORY ANTHOLOGY) */}
-        <section
-          id="sunday-chronicle"
-          aria-labelledby="sunday-chronicle-heading"
-          className="scroll-mt-24 space-y-6"
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#4ADE80] border-2 border-[#141414] shadow-[3px_3px_0px_#141414] mb-2">
-                <BookOpen className="w-3.5 h-3.5 text-[#141414]" />
-                <span className="comic-mono text-[11px] font-bold uppercase">
-                  BOOK #01 • 3-STORY WEEKLY ANTHOLOGY
-                </span>
-              </div>
-              <h2
-                id="sunday-chronicle-heading"
-                className="comic-title text-3xl sm:text-4xl text-[#141414]"
-              >
-                The Sunday Chronicle — All 3 Stories
-              </h2>
-              <p className="text-sm text-[#3f3f46] mt-1 max-w-2xl">
-                Three stories gathered into one book. Click the Front Cover or any page below to launch the 3D comic-book reader.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                labAudio.playChime();
-                openIssueReader(featuredIssue, 0, -1);
-              }}
-              className="comic-btn inline-flex items-center gap-2 px-5 py-2.5 bg-[#E11D48] text-[#FFFDF7] comic-title text-sm tracking-wide cursor-pointer shrink-0"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Open Book #01 Reader</span>
-            </button>
-          </div>
-
-          {/* Front Cover + Anthology Summary Banner */}
-          {featuredIssue.coverImage && (
-            <div className="comic-panel bg-[#FEF9C3] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div className="md:col-span-4 lg:col-span-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    labAudio.playChime();
-                    openIssueReader(featuredIssue, 0, -1);
-                  }}
-                  className="group w-full max-w-[240px] mx-auto block border-[3px] border-[#141414] shadow-[6px_6px_0px_#141414] hover:shadow-[9px_9px_0px_#E11D48] hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden bg-[#141414]"
-                  aria-label="Open The Sunday Chronicle front cover"
-                >
-                  <div className="relative aspect-[3/4] w-full">
-                    <Image
-                      src={featuredIssue.coverImage}
-                      alt={`${featuredIssue.title} official front cover`}
-                      fill
-                      sizes="(max-width: 768px) 60vw, 240px"
-                      className="object-cover group-hover:scale-[1.02] transition-transform duration-200"
-                    />
-                  </div>
-                </button>
-              </div>
-
-              <div className="md:col-span-8 lg:col-span-9 space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 bg-[#141414] text-[#FACC15] comic-mono text-[11px] font-bold">
-                    FRONT COVER • EDITION #01
-                  </span>
-                  <span className="px-2.5 py-0.5 bg-[#4ADE80] border-2 border-[#141414] comic-mono text-[11px] font-bold">
-                    {featuredIssue.statusLabel}
-                  </span>
-                </div>
-                <h3 className="comic-title text-2xl sm:text-3xl text-[#141414]">
-                  {featuredIssue.title}
-                </h3>
-                <p className="text-sm text-[#27272a] leading-relaxed max-w-2xl">
-                  {featuredIssue.synopsis}
-                </p>
-                <div className="pt-1 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      labAudio.playChime();
-                      openIssueReader(featuredIssue, 0, -1);
-                    }}
-                    className="comic-btn inline-flex items-center gap-2 px-4 py-2 bg-[#141414] text-[#FACC15] comic-mono text-xs font-bold cursor-pointer"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>Flip Open From Cover →</span>
-                  </button>
-                  <span className="comic-mono text-xs text-[#52525b]">
-                    3 Stories • 10 Pages Live Now
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* All Live Stories inside Book #01 */}
-          {featuredIssue.stories &&
-            featuredIssue.stories.map((story, storyIdx) =>
-              story.status === "live" && story.pages.length > 0 ? (
-                <div
-                  key={story.id}
-                  className="comic-panel bg-[#FFFDF7] p-5 sm:p-6 space-y-5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-[#141414]">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="px-2.5 py-0.5 bg-[#141414] text-[#FACC15] comic-mono text-[11px] font-bold">
-                          {story.storyNumber}
-                        </span>
-                        <span className="px-2.5 py-0.5 bg-[#4ADE80] border-2 border-[#141414] comic-mono text-[11px] font-bold">
-                          {story.weekLabel}
-                        </span>
-                      </div>
-                      <h3 className="comic-title text-2xl text-[#141414]">
-                        {story.title}
-                      </h3>
-                    </div>
-                    <p className="text-xs text-[#3f3f46] max-w-md">
-                      {story.summary}
-                    </p>
-                  </div>
-
-                  {/* 4 Clickable Pages */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {story.pages.map((pageSrc, idx) => (
-                      <button
-                        key={pageSrc}
-                        type="button"
-                        onClick={() => {
-                          labAudio.playBlip(620);
-                          openIssueReader(featuredIssue, idx, storyIdx);
-                        }}
-                        className="group text-left border-[3px] border-[#141414] bg-[#141414] shadow-[4px_4px_0px_#141414] hover:shadow-[7px_7px_0px_#E11D48] hover:-translate-y-0.5 transition-all cursor-pointer overflow-hidden"
-                      >
-                        <div className="relative aspect-[3/4] w-full overflow-hidden">
-                          <Image
-                            src={pageSrc}
-                            alt={`The Sunday Chronicle ${story.storyNumber} — Page ${idx + 1}`}
-                            fill
-                            sizes="(max-width: 768px) 50vw, 25vw"
-                            className="object-cover object-top group-hover:scale-[1.03] transition-transform duration-200"
-                          />
-                        </div>
-                        <div className="bg-[#FFFDF7] border-t-[2.5px] border-[#141414] px-3 py-2 flex items-center justify-between comic-mono text-xs font-bold text-[#141414]">
-                          <span>
-                            {story.pageCaptions?.[idx]?.label.split(" — ")[0] ||
-                              `PAGE 0${idx + 1}`}
-                          </span>
-                          <span className="text-[#E11D48] group-hover:translate-x-0.5 transition-transform">
-                            Read →
-                          </span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null
-            )}
-
-          {/* Remaining Upcoming Story Slots */}
-          {featuredIssue.stories &&
-            featuredIssue.stories.some((s) => s.status === "upcoming") && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {featuredIssue.stories
-                  .filter((s) => s.status === "upcoming")
-                  .map((story) => (
-                    <div
-                      key={story.id}
-                      className="comic-panel bg-[#FBF5E6] p-5 flex items-start justify-between gap-4"
-                    >
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 bg-[#141414] text-[#FFFDF7] comic-mono text-[10px] font-bold">
-                            {story.storyNumber}
-                          </span>
-                          <span className="px-2 py-0.5 bg-[#FEF08A] border-2 border-[#141414] comic-mono text-[10px] font-bold">
-                            {story.weekLabel}
-                          </span>
-                        </div>
-                        <h3 className="comic-title text-xl text-[#141414]">
-                          {story.title}
-                        </h3>
-                        <p className="text-xs text-[#3f3f46] leading-relaxed">
-                          {story.summary}
-                        </p>
-                      </div>
-                      <div className="shrink-0 w-10 h-10 border-2 border-[#141414] bg-[#FFFDF7] flex items-center justify-center shadow-[2px_2px_0px_#141414]">
-                        <Lock className="w-4 h-4 text-[#52525b]" />
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            )}
         </section>
 
         {/* SECTION DIVIDER */}

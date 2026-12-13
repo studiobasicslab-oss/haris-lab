@@ -16,6 +16,17 @@ export interface ComicPanel {
   bgTone: string;
 }
 
+export interface ComicOverlayItem {
+  type: "speech" | "caption" | "sfx";
+  speaker?: string;
+  text: string;
+  top: string;
+  left: string;
+  maxWidth: string;
+  tail?: "bottom-left" | "bottom-right" | "none";
+  rotateDeg?: number;
+}
+
 export interface ComicStory {
   id: string;
   storyNumber: string;
@@ -25,6 +36,7 @@ export interface ComicStory {
   summary: string;
   pages: string[];
   pageCaptions?: Array<{ label: string; text: string }>;
+  pageOverlays?: ComicOverlayItem[][];
 }
 
 export interface ComicIssue {
@@ -150,6 +162,79 @@ export const COMICS_CATALOGUE: ComicIssue[] = [
             label: "PAGE 04 — THE AWAKENING & THE MORAL",
             text: "ROOOOOAAAR! Book learning without judgment is a sharp blade held backward. Wisdom is knowing what to build—and when to step back.",
           },
+        ],
+        pageOverlays: [
+          // Page 1 — The Boast & The Bones
+          [
+            {
+              type: "caption",
+              text: "Beneath an ancient banyan tree, three proud scholars walked with their quiet friend Subuddhi.",
+              top: "5.5%",
+              left: "6.5%",
+              maxWidth: "36%",
+            },
+            {
+              type: "speech",
+              speaker: "Scholar 1",
+              text: "Mastery of the sacred texts is the highest power. Without learning, one is barely human.",
+              top: "35.5%",
+              left: "6%",
+              maxWidth: "24%",
+              tail: "bottom-left",
+            },
+            {
+              type: "speech",
+              speaker: "Subuddhi",
+              text: "Perhaps. Still, knowing how to read a trail keeps you from walking into a ditch.",
+              top: "35.5%",
+              left: "30.5%",
+              maxWidth: "18%",
+              tail: "bottom-right",
+            },
+            {
+              type: "speech",
+              speaker: "Scholar 2",
+              text: "Look there. The skeleton of a great beast.",
+              top: "36%",
+              left: "68.5%",
+              maxWidth: "24.5%",
+              tail: "bottom-left",
+            },
+            {
+              type: "speech",
+              speaker: "Scholar 1",
+              text: "A fine test of our craft. Watch how effortlessly I bring order to these bones.",
+              top: "67.5%",
+              left: "52%",
+              maxWidth: "36%",
+              tail: "bottom-left",
+            },
+          ],
+          // Page 4 — The Awakening & The Moral
+          [
+            {
+              type: "sfx",
+              text: "ROOOOOAAAR!",
+              top: "8.5%",
+              left: "60%",
+              maxWidth: "32%",
+              rotateDeg: -7,
+            },
+            {
+              type: "caption",
+              text: "From high in the banyan branches, Subuddhi watched as the awakened beast lunged.",
+              top: "35.5%",
+              left: "56%",
+              maxWidth: "36%",
+            },
+            {
+              type: "caption",
+              text: "Book learning without judgment is a sharp blade held backward. Wisdom is knowing what to build—and when to step back.",
+              top: "81.5%",
+              left: "52%",
+              maxWidth: "41%",
+            },
+          ],
         ],
       },
     ],

@@ -160,96 +160,152 @@
 }
 
 /* ============================================
-   FULL COMIC BOOK READER & 3D PAGE FLIP
+   CHAMPAK-STYLE GLOSSY COMIC BOOK READER
    ============================================ */
 .comic-reading-desk {
-  background-color: #161822;
+  background-color: #141720;
   background-image:
-    radial-gradient(circle at 50% 35%, rgba(250, 204, 21, 0.09), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.05) 1.2px, transparent 1.2px);
-  background-size: 100% 100%, 14px 14px;
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.08), transparent 62%),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 16px 16px;
 }
 
 .comic-book-stage {
-  perspective: 2200px;
-  perspective-origin: 50% 45%;
+  perspective: 2400px;
+  perspective-origin: 50% 50%;
 }
 
+/* Thin glossy magazine-stock booklet binding */
 .comic-book-binding {
-  background-color: #fffdf7;
-  border: 3.5px solid #141414;
+  background-color: #ffffff;
+  border: 2.5px solid #18181b;
   box-shadow:
-    0 18px 45px rgba(0, 0, 0, 0.55),
-    4px 4px 0px #efe6cf,
-    7px 7px 0px #141414,
-    11px 11px 0px #e5dac0,
-    14px 14px 0px #141414;
+    0 24px 55px rgba(0, 0, 0, 0.6),
+    2px 2px 0px #f4f4f5,
+    3px 3px 0px #a1a1aa,
+    5px 5px 0px #fafafa,
+    6px 6px 0px #71717a,
+    8px 8px 0px #18181b;
 }
 
+/* Glossy plasticky coated magazine paper sheen */
+.champak-gloss-sheen {
+  background: linear-gradient(
+    122deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0) 28%,
+    rgba(255, 255, 255, 0.28) 46%,
+    rgba(255, 255, 255, 0.06) 54%,
+    rgba(255, 255, 255, 0) 72%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.champak-gloss-sweep {
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 15%,
+    rgba(255, 255, 255, 0.52) 45%,
+    rgba(255, 255, 255, 0.15) 56%,
+    rgba(255, 255, 255, 0) 80%
+  );
+  pointer-events: none;
+}
+
+/* Center saddle-stitch spine crease + metallic staples */
 .comic-spine-crease {
   background: linear-gradient(
     90deg,
-    rgba(20, 20, 20, 0.28) 0%,
-    rgba(20, 20, 20, 0.08) 32%,
-    rgba(255, 255, 255, 0.35) 50%,
-    rgba(20, 20, 20, 0.08) 68%,
-    rgba(20, 20, 20, 0.28) 100%
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.06) 34%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(0, 0, 0, 0.06) 66%,
+    rgba(0, 0, 0, 0.22) 100%
   );
 }
 
+.champak-staple {
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #e4e4e7 0%, #ffffff 45%, #71717a 100%);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 0 1px rgba(255, 255, 255, 0.9);
+}
+
 .comic-gutter-shadow-left {
-  background: linear-gradient(90deg, rgba(20, 20, 20, 0) 0%, rgba(20, 20, 20, 0.22) 100%);
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.16) 100%);
 }
 
 .comic-gutter-shadow-right {
-  background: linear-gradient(270deg, rgba(20, 20, 20, 0) 0%, rgba(20, 20, 20, 0.22) 100%);
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.16) 100%);
 }
 
-/* Interactive Dog-Ear Page Corner Curl */
+/* 3D two-sided turning leaf */
+.champak-flip-leaf {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.champak-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.champak-flip-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Interactive Thin Glossy Corner Curl */
 .comic-corner-next {
   position: absolute;
   bottom: 0;
   right: 0;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   background: linear-gradient(
     135deg,
     transparent 48%,
-    rgba(20, 20, 20, 0.22) 49%,
-    #f5ecd7 52%,
-    #fde047 100%
+    rgba(0, 0, 0, 0.16) 49%,
+    #f4f4f5 53%,
+    #ffffff 78%,
+    #e4e4e7 100%
   );
-  border-top-left-radius: 6px;
-  transition: width 0.2s ease, height 0.2s ease, filter 0.2s ease;
+  border-top-left-radius: 5px;
+  transition: width 0.18s ease, height 0.18s ease, filter 0.18s ease;
   pointer-events: none;
 }
 
 .group:hover .comic-corner-next {
-  width: 60px;
-  height: 60px;
-  filter: drop-shadow(-3px -3px 4px rgba(0, 0, 0, 0.35));
+  width: 58px;
+  height: 58px;
+  filter: drop-shadow(-3px -3px 5px rgba(0, 0, 0, 0.32));
 }
 
 .comic-corner-prev {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   background: linear-gradient(
     225deg,
     transparent 48%,
-    rgba(20, 20, 20, 0.22) 49%,
-    #f5ecd7 52%,
-    #fde047 100%
+    rgba(0, 0, 0, 0.16) 49%,
+    #f4f4f5 53%,
+    #ffffff 78%,
+    #e4e4e7 100%
   );
-  border-top-right-radius: 6px;
-  transition: width 0.2s ease, height 0.2s ease, filter 0.2s ease;
+  border-top-right-radius: 5px;
+  transition: width 0.18s ease, height 0.18s ease, filter 0.18s ease;
   pointer-events: none;
 }
 
 .group:hover .comic-corner-prev {
-  width: 60px;
-  height: 60px;
-  filter: drop-shadow(3px -3px 4px rgba(0, 0, 0, 0.35));
+  width: 58px;
+  height: 58px;
+  filter: drop-shadow(3px -3px 5px rgba(0, 0, 0, 0.32));
 }
