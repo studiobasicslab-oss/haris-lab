@@ -2,11 +2,11 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { Download, RotateCcw, Upload } from "lucide-react";
+import { Download, QrCode, RotateCcw, Smartphone, Upload } from "lucide-react";
 import { usePlanner2027 } from "@/lib/planner2027/storage";
 
 export default function PlannerFooter() {
-  const { exportJson, importJson, resetAllData } = usePlanner2027();
+  const { exportJson, importJson, resetAllData, setShowQrModal, handleInstallApp } = usePlanner2027();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMsg, setStatusMsg] = useState<string>("");
 
@@ -45,6 +45,24 @@ export default function PlannerFooter() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setShowQrModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#CFA034] text-[#193227] hover:bg-[#e2b64f] transition cursor-pointer font-semibold"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>QR Device Sync</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleInstallApp}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#244738] text-[#FCF8EF] hover:bg-[#193227] transition cursor-pointer font-medium"
+          >
+            <Smartphone className="w-3.5 h-3.5 text-[#E2B64F]" />
+            <span>Install App</span>
+          </button>
+
           <a
             href="/planner-2027/download"
             download="2027_Life_Adventure_Journal.pdf"

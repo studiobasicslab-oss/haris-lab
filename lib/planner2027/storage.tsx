@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import confetti from "canvas-confetti";
 import {
   DailyEntry,
   MonthlyEntry,
@@ -13,8 +14,16 @@ import {
   SIDE_QUESTS,
 } from "./constants";
 import { getTodayLocalIso } from "./dates";
+import { parsePlannerSyncPayload } from "./qrSync";
+import { plannerSound } from "./sound";
 
 export const PLANNER_STORAGE_KEY = "haris_lab_2027_adventure_journal_v1";
+const PLANNER_SOUND_KEY = "haris_lab_2027_sound_v1";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: string }>;
+}
 
 export function makeId(prefix = "id"): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -253,6 +262,10 @@ export function createInitialPlannerState(): Planner2027State {
         sealedAt: null,
         opened: false,
         openedAt: null,
+        email: "",
+        deliverOn: "2027-12-31",
+        emailScheduled: false,
+        emailProvider: "",
       },
       unlockedStamps: {},
     },
@@ -282,7 +295,7 @@ function evaluateAchievements(state: Planner2027State): Planner2027State {
   };
 }
 
-function mergeWithDefaults(raw: Partial<Planner2027State> | null): Planner2027State {
+export function mergeWithDefaults(raw: Partial<Planner2027State> | null): Planner2027State {
   const base = createInitialPlannerState();
   if (!raw || typeof raw !== "object") return evaluateAchievements(base);
 
@@ -342,6 +355,7 @@ interface PlannerContextValue {
   newlyUnlockedIds: string[];
   dismissNewlyUnlocked: () => void;
   updateState: (updater: (prev: Planner2027State) => Planner2027State) => void;
+  restoreFromPartial: (partial: Partial<Planner2027State>) => void;
   getDaily: (date: string) => DailyEntry;
   updateDaily: (date: string, updater: (prev: DailyEntry) => DailyEntry) => void;
   getWeekly: (weekKey: string) => WeeklyEntry;
@@ -351,6 +365,18 @@ interface PlannerContextValue {
   resetAllData: () => void;
   exportJson: () => void;
   importJson: (file: File) => Promise<void>;
+  soundEnabled: boolean;
+  toggleSound: () => void;
+  playTap: () => void;
+  showQrModal: boolean;
+  setShowQrModal: (open: boolean) => void;
+  showGuideModal: boolean;
+  setShowGuideModal: (open: boolean) => void;
+  incomingSyncState: Partial<Planner2027State> | null;
+  acceptIncomingSync: () => void;
+  dismissIncomingSync: () => void;
+  canInstallPrompt: boolean;
+  handleInstallApp: () => Promise<void>;
 }
 
 const PlannerContext = createContext<PlannerContextValue | null>(null);
@@ -359,6 +385,11 @@ export function Planner2027Provider({ children }: { children: React.ReactNode })
   const [state, setState] = useState<Planner2027State>(() => createInitialPlannerState());
   const [hydrated, setHydrated] = useState(false);
   const [newlyUnlockedIds, setNewlyUnlockedIds] = useState<string[]>([]);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showQrModal, setShowQrModal] = useState(false);
+  const [showGuideModal, setShowGuideModal] = useState(false);
+  const [incomingSyncState, setIncomingSyncState] = useState<Partial<Planner2027State> | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -370,6 +401,20 @@ export function Planner2027Provider({ children }: { children: React.ReactNode })
         } else {
           setState((prev) => evaluateAchievements(prev));
         }
+
+        const savedSound = localStorage.getItem(PLANNER_SOUND_KEY);
+        if (savedSound === "false") {
+          setSoundEnabled(false);
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const syncParam = params.get("sync");
+        if (syncParam) {
+          const parsedSync = parsePlannerSyncPayload(syncParam);
+          if (parsedSync) {
+            setIncomingSyncState(parsedSync);
+          }
+        }
       } catch {
         // ignore storage errors
       } finally {
@@ -377,6 +422,25 @@ export function Planner2027Provider({ children }: { children: React.ReactNode })
       }
     }, 0);
     return () => clearTimeout(timer);
+  }, []);
+
+  // PWA install prompt + scoped Service Worker registration
+  useEffect(() => {
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/planner-2027-sw.js", { scope: "/planner-2027" })
+        .catch(() => {});
+    }
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+    };
   }, []);
 
   const persistState = useCallback((next: Planner2027State) => {
@@ -398,14 +462,89 @@ export function Planner2027Provider({ children }: { children: React.ReactNode })
         const fresh = nextKeys.filter((k) => !prevKeys.includes(k));
         if (fresh.length > 0) {
           setNewlyUnlockedIds((curr) => [...curr, ...fresh]);
+          if (soundEnabled) {
+            setTimeout(() => plannerSound.playStampChime(), 40);
+          }
         }
 
         persistState(evaluated);
         return evaluated;
       });
     },
-    [persistState]
+    [persistState, soundEnabled]
   );
+
+  const restoreFromPartial = useCallback(
+    (partial: Partial<Planner2027State>) => {
+      const merged = mergeWithDefaults(partial);
+      setState(merged);
+      persistState(merged);
+      if (soundEnabled) {
+        plannerSound.playStampChime();
+      }
+      try {
+        confetti({
+          particleCount: 75,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ["#244738", "#B85D3B", "#CFA034", "#7A2838"],
+          disableForReducedMotion: true,
+        });
+      } catch {
+        // ignore confetti error
+      }
+    },
+    [persistState, soundEnabled]
+  );
+
+  const acceptIncomingSync = useCallback(() => {
+    if (!incomingSyncState) return;
+    restoreFromPartial(incomingSyncState);
+    setIncomingSyncState(null);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("sync");
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    }
+  }, [incomingSyncState, restoreFromPartial]);
+
+  const dismissIncomingSync = useCallback(() => {
+    setIncomingSyncState(null);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("sync");
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(PLANNER_SOUND_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      if (next) plannerSound.playTap();
+      return next;
+    });
+  }, []);
+
+  const playTap = useCallback(() => {
+    if (soundEnabled) plannerSound.playTap();
+  }, [soundEnabled]);
+
+  const handleInstallApp = useCallback(async () => {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") {
+        setDeferredPrompt(null);
+      }
+    } else {
+      setShowGuideModal(true);
+    }
+  }, [deferredPrompt]);
 
   const dismissNewlyUnlocked = useCallback(() => {
     setNewlyUnlockedIds([]);
@@ -528,6 +667,7 @@ export function Planner2027Provider({ children }: { children: React.ReactNode })
         newlyUnlockedIds,
         dismissNewlyUnlocked,
         updateState,
+        restoreFromPartial,
         getDaily,
         updateDaily,
         getWeekly,
@@ -537,6 +677,18 @@ export function Planner2027Provider({ children }: { children: React.ReactNode })
         resetAllData,
         exportJson,
         importJson,
+        soundEnabled,
+        toggleSound,
+        playTap,
+        showQrModal,
+        setShowQrModal,
+        showGuideModal,
+        setShowGuideModal,
+        incomingSyncState,
+        acceptIncomingSync,
+        dismissIncomingSync,
+        canInstallPrompt: Boolean(deferredPrompt),
+        handleInstallApp,
       }}
     >
       {children}

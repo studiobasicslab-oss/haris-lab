@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import confetti from "canvas-confetti";
 import {
   Award,
+  CalendarPlus,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   Lock,
   Mail,
   Plus,
+  Send,
   Sparkles,
   Unlock,
 } from "lucide-react";
@@ -51,6 +53,12 @@ export default function GamificationSection() {
 
   // Side Quest state
   const [questFilter, setQuestFilter] = useState<string>("All");
+
+  // Optional Letter email scheduling state
+  const [wantEmailDelivery, setWantEmailDelivery] = useState(false);
+  const [emailScheduling, setEmailScheduling] = useState(false);
+  const [emailNotice, setEmailNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [honeypot, setHoneypot] = useState("");
 
   // December check: Dec 2027 or later unlocks the grand December reveal ceremony
   const isDecemberRevealPeriod = todayIso >= "2027-12-01";
@@ -178,8 +186,98 @@ export default function GamificationSection() {
     });
   };
 
-  const handleSealLetter = () => {
-    if (!state.gamification.decemberLetter.body.trim()) return;
+  const handleDownloadCalendarReminder = (deliverOnIso = "2027-12-31") => {
+    const compactDate = deliverOnIso.replace(/-/g, "");
+    const nextDay = (() => {
+      const dt = new Date(`${deliverOnIso}T12:00:00Z`);
+      dt.setUTCDate(dt.getUTCDate() + 1);
+      return dt.toISOString().slice(0, 10).replace(/-/g, "");
+    })();
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "https://haris-lab.vercel.app";
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Haris Lab//2027 Adventure Journal//EN",
+      "BEGIN:VEVENT",
+      `UID:december-letter-2027-${Date.now()}@haris-lab`,
+      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+      `DTSTART;VALUE=DATE:${compactDate}`,
+      `DTEND;VALUE=DATE:${nextDay}`,
+      "SUMMARY:Unseal My 2027 Letter to December Me",
+      `DESCRIPTION:Break the wax seal on your 2027 Life Adventure Journal time capsule: ${origin}/planner-2027/adventures#december-letter`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `unseal_2027_letter_${deliverOnIso}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSealLetter = async () => {
+    const currentLetter = state.gamification.decemberLetter;
+    if (!currentLetter.body.trim()) return;
+    setEmailNotice(null);
+
+    const trimmedEmail = (currentLetter.email || "").trim();
+    const deliverOn = currentLetter.deliverOn || "2027-12-31";
+    let scheduledOk = false;
+    let providerUsed = "";
+
+    if (wantEmailDelivery && trimmedEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+        setEmailNotice({ ok: false, text: "Please enter a valid email address, or uncheck optional email delivery." });
+        return;
+      }
+
+      setEmailScheduling(true);
+      try {
+        const res = await fetch("/api/letter-schedule", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: trimmedEmail,
+            salutation: currentLetter.salutation,
+            body: currentLetter.body,
+            signOff: currentLetter.signOff,
+            deliverOn,
+            travelerName: state.dashboard.travelerName,
+            website: honeypot,
+          }),
+        });
+        const data = (await res.json()) as { ok?: boolean; message?: string; error?: string; provider?: string };
+        if (res.ok && data.ok) {
+          scheduledOk = true;
+          providerUsed = data.provider || "";
+          setEmailNotice({
+            ok: true,
+            text: data.message || `Email scheduled for ${trimmedEmail} on ${deliverOn}.`,
+          });
+        } else {
+          setEmailNotice({
+            ok: false,
+            text:
+              data.error ||
+              "Could not schedule email right now, but your letter is safely sealed in this browser.",
+          });
+        }
+      } catch {
+        setEmailNotice({
+          ok: false,
+          text: "Network unavailable—your letter is safely sealed locally in this browser.",
+        });
+      } finally {
+        setEmailScheduling(false);
+      }
+    }
+
     updateState((prev) => ({
       ...prev,
       gamification: {
@@ -189,6 +287,10 @@ export default function GamificationSection() {
           sealed: true,
           sealedAt: todayIso,
           opened: false,
+          email: wantEmailDelivery ? trimmedEmail : "",
+          deliverOn,
+          emailScheduled: scheduledOk,
+          emailProvider: providerUsed,
         },
       },
     }));
@@ -766,6 +868,94 @@ export default function GamificationSection() {
               className="planner-input w-full p-4 rounded-xl planner-font-serif-body text-sm sm:text-base leading-relaxed"
             />
 
+            <div className="rounded-xl bg-[#F6EFE0] border border-[#244738]/15 p-4 space-y-3">
+              <label className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-[#244738] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={wantEmailDelivery}
+                  onChange={(e) => {
+                    setWantEmailDelivery(e.target.checked);
+                    setEmailNotice(null);
+                  }}
+                  className="w-4 h-4 accent-[#7A2838] rounded cursor-pointer"
+                />
+                <Send className="w-3.5 h-3.5 text-[#B85D3B]" />
+                <span>
+                  Optional: Email this letter to me on a scheduled date (completely optional)
+                </span>
+              </label>
+
+              {wantEmailDelivery && (
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+                  <label className="sm:col-span-7 block text-xs text-[#5C5346]">
+                    Your Email Address
+                    <input
+                      type="email"
+                      value={letter.email || ""}
+                      onChange={(e) =>
+                        updateState((prev) => ({
+                          ...prev,
+                          gamification: {
+                            ...prev.gamification,
+                            decemberLetter: {
+                              ...prev.gamification.decemberLetter,
+                              email: e.target.value,
+                            },
+                          },
+                        }))
+                      }
+                      placeholder="you@example.com"
+                      className="planner-input w-full mt-1 px-3 py-2 rounded-xl text-sm"
+                    />
+                  </label>
+                  <label className="sm:col-span-5 block text-xs text-[#5C5346]">
+                    Scheduled Delivery Date
+                    <input
+                      type="date"
+                      min="2027-01-01"
+                      max="2027-12-31"
+                      value={letter.deliverOn || "2027-12-31"}
+                      onChange={(e) =>
+                        updateState((prev) => ({
+                          ...prev,
+                          gamification: {
+                            ...prev.gamification,
+                            decemberLetter: {
+                              ...prev.gamification.decemberLetter,
+                              deliverOn: e.target.value || "2027-12-31",
+                            },
+                          },
+                        }))
+                      }
+                      className="planner-input w-full mt-1 px-3 py-2 rounded-xl text-sm"
+                    />
+                  </label>
+                  {/* Honeypot anti-spam field */}
+                  <input
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    className="hidden"
+                    aria-hidden="true"
+                  />
+                </div>
+              )}
+
+              {emailNotice && (
+                <p
+                  className={`text-xs px-3 py-2 rounded-lg ${
+                    emailNotice.ok
+                      ? "bg-[#E6EDE4] text-[#244738]"
+                      : "bg-[#F5D9CD] text-[#7A2838]"
+                  }`}
+                >
+                  {emailNotice.text}
+                </p>
+              )}
+            </div>
+
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <textarea
                 rows={2}
@@ -787,12 +977,14 @@ export default function GamificationSection() {
 
               <button
                 type="button"
-                disabled={!letter.body.trim()}
+                disabled={!letter.body.trim() || emailScheduling}
                 onClick={handleSealLetter}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full wax-seal-crimson text-[#FCF8EF] text-sm font-semibold disabled:opacity-45 disabled:pointer-events-none cursor-pointer transition hover:scale-[1.02]"
               >
                 <Lock className="w-4 h-4" />
-                <span>Seal with Wax Until 31 Dec 2027</span>
+                <span>
+                  {emailScheduling ? "Sealing & Scheduling..." : "Seal with Wax Until 31 Dec 2027"}
+                </span>
               </button>
             </div>
           </div>
@@ -822,23 +1014,53 @@ export default function GamificationSection() {
               )}
             </div>
 
-            <button
-              type="button"
-              disabled={!letterCanUnlock}
-              onClick={handleUnsealLetter}
-              className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold transition ${
-                letterCanUnlock
-                  ? "bg-[#244738] hover:bg-[#193227] text-[#FCF8EF] cursor-pointer shadow-lg"
-                  : "bg-[#FCF8EF]/70 text-[#5C5346] border border-[#244738]/20 cursor-not-allowed"
-              }`}
-            >
-              {letterCanUnlock ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-              <span>
-                {letterCanUnlock
-                  ? "Break Wax Seal & Reveal Letter"
-                  : "Locked Until 31 Dec 2027"}
-              </span>
-            </button>
+            {emailNotice && (
+              <p
+                className={`text-xs px-3.5 py-2 rounded-xl max-w-lg mx-auto ${
+                  emailNotice.ok
+                    ? "bg-[#E6EDE4] text-[#244738]"
+                    : "bg-[#F5D9CD] text-[#7A2838]"
+                }`}
+              >
+                {emailNotice.text}
+              </p>
+            )}
+
+            {letter.emailScheduled && letter.email && (
+              <p className="text-xs font-medium text-[#244738]">
+                ✉️ Email copy scheduled for <strong>{letter.email}</strong> on{" "}
+                <strong>{formatShortDate(letter.deliverOn || "2027-12-31")}</strong>.
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={!letterCanUnlock}
+                onClick={handleUnsealLetter}
+                className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold transition ${
+                  letterCanUnlock
+                    ? "bg-[#244738] hover:bg-[#193227] text-[#FCF8EF] cursor-pointer shadow-lg"
+                    : "bg-[#FCF8EF]/70 text-[#5C5346] border border-[#244738]/20 cursor-not-allowed"
+                }`}
+              >
+                {letterCanUnlock ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                <span>
+                  {letterCanUnlock
+                    ? "Break Wax Seal & Reveal Letter"
+                    : "Locked Until 31 Dec 2027"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleDownloadCalendarReminder(letter.deliverOn || "2027-12-31")}
+                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-[#FCF8EF] border border-[#244738]/25 text-xs font-medium text-[#244738] hover:bg-[#244738] hover:text-[#FCF8EF] transition cursor-pointer"
+              >
+                <CalendarPlus className="w-4 h-4" />
+                <span>Add 31 Dec 2027 Calendar Reminder (.ics)</span>
+              </button>
+            </div>
           </div>
         ) : (
           /* Unsealed Revealed Letter State (on/after 2027-12-31) */

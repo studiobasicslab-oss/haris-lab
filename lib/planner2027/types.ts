@@ -178,6 +178,10 @@ export interface DecemberLetter {
   sealedAt: string | null;
   opened: boolean;
   openedAt: string | null;
+  email?: string;
+  deliverOn?: string;
+  emailScheduled?: boolean;
+  emailProvider?: string;
 }
 
 export interface DashboardSettings {

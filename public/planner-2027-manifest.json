@@ -1,0 +1,19 @@
+{
+  "name": "2027 – The Life Adventure Journal",
+  "short_name": "2027 Journal",
+  "description": "Vintage Explorer 2027 digital planner, scrapbook, habit tracker, and life adventure journal with offline save and QR sync.",
+  "start_url": "/planner-2027",
+  "scope": "/planner-2027",
+  "display": "standalone",
+  "background_color": "#f6efe0",
+  "theme_color": "#244738",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/planner-2027-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
