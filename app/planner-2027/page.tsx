@@ -364,7 +364,7 @@ export default function YearDashboardPage() {
                 <span>Monthly Chapters</span>
               </Link>
               <a
-                href="/2027_Life_Adventure_Journal.pdf"
+                href="/planner-2027/download"
                 download="2027_Life_Adventure_Journal.pdf"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#7A2838] hover:bg-[#5e1d2a] text-[#FCF8EF] text-xs sm:text-sm font-medium shadow-sm transition"
               >

@@ -46,7 +46,7 @@ export default function PlannerFooter() {
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           <a
-            href="/2027_Life_Adventure_Journal.pdf"
+            href="/planner-2027/download"
             download="2027_Life_Adventure_Journal.pdf"
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#7A2838] text-[#FCF8EF] hover:bg-[#5e1d2a] transition font-medium"
           >

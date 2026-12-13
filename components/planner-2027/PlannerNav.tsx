@@ -63,7 +63,7 @@ export default function PlannerNav() {
 
             <div className="flex items-center gap-2">
               <a
-                href="/2027_Life_Adventure_Journal.pdf"
+                href="/planner-2027/download"
                 download="2027_Life_Adventure_Journal.pdf"
                 className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#B85D3B] hover:bg-[#7A2838] text-[#FCF8EF] text-[10px] font-medium transition"
               >
