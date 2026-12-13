@@ -14,6 +14,7 @@ import {
   Check,
   Compass,
   Dice5,
+  Download,
   Edit3,
   Heart,
   Lock,
@@ -362,6 +363,14 @@ export default function YearDashboardPage() {
                 <Calendar className="w-4 h-4" />
                 <span>Monthly Chapters</span>
               </Link>
+              <a
+                href="/2027_Life_Adventure_Journal.pdf"
+                download="2027_Life_Adventure_Journal.pdf"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#7A2838] hover:bg-[#5e1d2a] text-[#FCF8EF] text-xs sm:text-sm font-medium shadow-sm transition"
+              >
+                <Download className="w-4 h-4 text-[#E2B64F]" />
+                <span>Download Complete PDF (455 Pages)</span>
+              </a>
             </div>
           </div>
 

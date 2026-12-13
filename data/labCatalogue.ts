@@ -19,6 +19,26 @@ export interface LabPortal {
 }
 
 export const LAB_PORTALS: LabPortal[] = [
+  // --- -0.35 2027 LIFE ADVENTURE JOURNAL (PRINTABLE PDF EDITION) ---
+  {
+    id: "planner-2027-pdf",
+    title: "2027 Adventure Journal (Printable PDF)",
+    category: "digital-products",
+    categoryLabel: "Digital Editions & Printables",
+    badge: "455-Page Hyperlinked PDF",
+    destinationType: "Digital Edition",
+    description: "Download the complete 455-page printable & GoodNotes-ready 2027 Life Adventure Journal PDF: Year Map, 365 daily spreads, 53 weekly planners, 12 seasonal monthly chapters, 9 trackers, Achievement Passport, Memory Jar, Side Quests & Letter to December Me.",
+    actionText: "Download Free PDF",
+    href: "/2027_Life_Adventure_Journal.pdf",
+    downloadFilename: "2027_Life_Adventure_Journal.pdf",
+    isDownload: true,
+    fileSize: "2.2 MB",
+    pageCount: 455,
+    accentColor: "#7A2838",
+    iconType: "pdf",
+    meta: "455 Pages • 2.2 MB • Hyperlinked PDF",
+  },
+
   // --- -0.3 2027 LIFE ADVENTURE JOURNAL ---
   {
     id: "planner-2027",

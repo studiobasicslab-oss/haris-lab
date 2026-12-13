@@ -9,6 +9,7 @@ import {
   Calendar,
   CalendarDays,
   Compass,
+  Download,
   Map,
   Menu,
   Sparkles,
@@ -60,15 +61,25 @@ export default function PlannerNav() {
               </span>
             </div>
 
-            <Link
-              href="/planner-2027/adventures#passport"
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#193227] border border-[#E2B64F]/40 text-[10px] text-[#E2B64F] hover:bg-[#7A2838] hover:text-[#FCF8EF] transition"
-            >
-              <Award className="w-3 h-3" />
-              <span>
-                Passport: {unlockedCount}/{totalStamps} Stamps
-              </span>
-            </Link>
+            <div className="flex items-center gap-2">
+              <a
+                href="/2027_Life_Adventure_Journal.pdf"
+                download="2027_Life_Adventure_Journal.pdf"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#B85D3B] hover:bg-[#7A2838] text-[#FCF8EF] text-[10px] font-medium transition"
+              >
+                <Download className="w-3 h-3" />
+                <span>Download PDF (455p)</span>
+              </a>
+              <Link
+                href="/planner-2027/adventures#passport"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#193227] border border-[#E2B64F]/40 text-[10px] text-[#E2B64F] hover:bg-[#7A2838] hover:text-[#FCF8EF] transition"
+              >
+                <Award className="w-3 h-3" />
+                <span>
+                  Passport: {unlockedCount}/{totalStamps} Stamps
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
 
