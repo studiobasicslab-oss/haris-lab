@@ -2,18 +2,18 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { X, ArrowLeft, BookOpen, Lock, Mail, Clock } from "lucide-react";
 import {
-  X,
-  ArrowLeft,
-  BookOpen,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
-import { ComicIssue, ComicOverlayItem, ComicStory } from "@/data/comics";
-import { labAudio } from "@/components/LabAudio";
+  ComicIssue,
+  ComicOverlayItem,
+  ComicStory,
+  ReleaseCountdown,
+} from "@/data/comics";
 
 interface ComicPreviewModalProps {
   issue: ComicIssue | null;
+  isLocked?: boolean;
+  countdown?: ReleaseCountdown | null;
   initialStoryIdx?: number;
   initialPage?: number;
   onClose: () => void;
@@ -22,12 +22,9 @@ interface ComicPreviewModalProps {
 interface SpreadSnapshot {
   left?: string;
   right?: string;
-  leftLabel?: string;
-  rightLabel?: string;
   leftOverlays?: ComicOverlayItem[];
   rightOverlays?: ComicOverlayItem[];
   single?: string;
-  singleLabel?: string;
   singleOverlays?: ComicOverlayItem[];
 }
 
@@ -45,20 +42,18 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
-function easeOutCubic(t: number): number {
-  return 1 - Math.pow(1 - t, 3);
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
 function GlossySheet({
   src,
   alt,
-  label,
   gutterSide,
   overlays,
 }: {
   src?: string;
   alt: string;
-  label?: string;
   gutterSide: "left" | "right";
   overlays?: ComicOverlayItem[];
 }) {
@@ -66,7 +61,7 @@ function GlossySheet({
     return (
       <div className="w-full h-full min-h-[240px] sm:min-h-[380px] bg-[#fafafa] flex flex-col items-center justify-center p-4 text-center">
         <span className="comic-mono text-[11px] font-bold uppercase text-[#71717a]">
-          {label || "End of Story"}
+          End of Story
         </span>
       </div>
     );
@@ -179,111 +174,199 @@ function GlossySheet({
           aria-hidden="true"
         />
       </div>
-      {label && (
-        <div className="pt-1 px-0.5 flex items-center justify-between comic-mono text-[9px] sm:text-[10px] font-bold text-zinc-500">
-          <span className="truncate">{label}</span>
-        </div>
-      )}
     </div>
   );
 }
 
 /**
- * Curved glossy paper ridge & cast shadow that travels smoothly across
- * the page during a Kindle-style paper curl.
+ * Computes exact [0..100]% intersection polygons on either side of a diagonal
+ * fold line passing through (xTop, 0) and (xBot, 100) for Kindle-style corner curl.
  */
-function PaperCurlCylinder({
-  foldPercent,
-  progress,
-  direction,
-  ghostSrc,
-}: {
-  foldPercent: number;
-  progress: number;
-  direction: 1 | -1;
-  ghostSrc?: string;
-}) {
-  const arch = Math.sin(clamp(progress, 0, 1) * Math.PI);
-  const flapWidthPct = arch * 18;
-  if (flapWidthPct < 0.4) return null;
+function buildFoldPolygons(xTop: number, xBot: number) {
+  const dx = xTop - xBot;
+  const yRight = dx !== 0 ? ((xTop - 100) / dx) * 100 : 0;
+  const yLeft = dx !== 0 ? (xTop / dx) * 100 : 100;
 
-  const tiltDeg = direction === 1 ? -5.5 * arch : 5.5 * arch;
-  const leftPos =
-    direction === 1
-      ? clamp(foldPercent - flapWidthPct * 0.85, -5, 100)
-      : clamp(foldPercent - flapWidthPct * 0.15, -5, 100);
+  // Left-side polygon (0,0) -> fold -> (0,100)
+  const leftPts: string[] = ["0% 0%"];
+  if (xTop > 100) {
+    leftPts.push("100% 0%");
+    leftPts.push(`100% ${clamp(yRight, 0, 100).toFixed(2)}%`);
+  } else if (xTop > 0) {
+    leftPts.push(`${xTop.toFixed(2)}% 0%`);
+  }
+  if (xBot < 0) {
+    leftPts.push(`0% ${clamp(yLeft, 0, 100).toFixed(2)}%`);
+  } else {
+    leftPts.push(`${clamp(xBot, 0, 100).toFixed(2)}% 100%`);
+    leftPts.push("0% 100%");
+  }
+
+  // Right-side polygon (peeled corner/flap to be reflected across fold)
+  const rightPts: string[] = [];
+  if (xTop > 100) {
+    rightPts.push(`100% ${clamp(yRight, 0, 100).toFixed(2)}%`);
+    rightPts.push("100% 100%");
+    if (xBot < 0) {
+      rightPts.push("0% 100%");
+      rightPts.push(`0% ${clamp(yLeft, 0, 100).toFixed(2)}%`);
+    } else {
+      rightPts.push(`${clamp(xBot, 0, 100).toFixed(2)}% 100%`);
+    }
+  } else {
+    rightPts.push(`${clamp(xTop, 0, 100).toFixed(2)}% 0%`);
+    rightPts.push("100% 0%");
+    rightPts.push("100% 100%");
+    if (xBot < 0) {
+      rightPts.push("0% 100%");
+      rightPts.push(`0% ${clamp(yLeft, 0, 100).toFixed(2)}%`);
+    } else {
+      rightPts.push(`${clamp(xBot, 0, 100).toFixed(2)}% 100%`);
+    }
+  }
+
+  return {
+    leftClip: `polygon(${leftPts.join(", ")})`,
+    rightClip: `polygon(${rightPts.join(", ")})`,
+  };
+}
+
+/**
+ * True Kindle corner-to-corner page curl on a single 3:4 comic sheet.
+ * Reflects the peeled corner geometrically across the diagonal fold line
+ * with cast shadows and glossy Champak paper highlights (never mirroring flat artwork).
+ */
+function KindleSheetCurl({
+  topSrc,
+  topOverlays,
+  underSrc,
+  underOverlays,
+  progress,
+  fromCorner,
+  gutterSide,
+}: {
+  topSrc?: string;
+  topOverlays?: ComicOverlayItem[];
+  underSrc?: string;
+  underOverlays?: ComicOverlayItem[];
+  progress: number;
+  fromCorner: "bottom-right" | "bottom-left";
+  gutterSide: "left" | "right";
+}) {
+  const p = clamp(progress, 0, 1);
+  const slant = 38 * Math.sin(p * Math.PI * 0.85) + 8;
+  const isLeftOrigin = fromCorner === "bottom-left";
+
+  // Forward curl sweeps bottom-right (100 -> -slant-10);
+  // Left curl sweeps bottom-left (0 -> 100+slant+10).
+  const xBot = isLeftOrigin
+    ? p * (100 + slant + 10)
+    : 100 - p * (100 + slant + 10);
+  const xTop = isLeftOrigin ? xBot - slant : xBot + slant;
+
+  // Build left & right polygons relative to the fold line (xTop, 0) -> (xBot, 100)
+  // Always compute with left-side vs right-side of the line cleanly:
+  const { leftClip, rightClip } = isLeftOrigin
+    ? (() => {
+        // Mirror x coordinates into [0..100] polygon builder, then mirror polygon X back (100 - x)
+        const mxBot = 100 - xBot;
+        const mxTop = 100 - xTop;
+        const raw = buildFoldPolygons(mxTop, mxBot);
+        const flipPoly = (poly: string) =>
+          poly.replace(/(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%/g, (_, x, y) => {
+            return `${(100 - parseFloat(x)).toFixed(2)}% ${y}%`;
+          });
+        return {
+          // When peeling from left, the "kept" side is right of fold, "peeled" side is left of fold
+          leftClip: flipPoly(raw.leftClip),
+          rightClip: flipPoly(raw.rightClip),
+        };
+      })()
+    : buildFoldPolygons(xTop, xBot);
+
+  const foldAngleDeg =
+    Math.atan2((xTop - xBot) * 0.75, 100) * (180 / Math.PI);
 
   return (
-    <div
-      className="pointer-events-none absolute -top-3 -bottom-3 z-40"
-      style={{
-        left: `${leftPos}%`,
-        width: `${flapWidthPct}%`,
-        transform: `rotate(${tiltDeg}deg)`,
-        transformOrigin: "center center",
-      }}
-      aria-hidden="true"
-    >
-      {/* Cast drop shadow onto the page beneath the curl */}
+    <div className="relative w-full h-full select-none overflow-hidden bg-white">
+      {/* Underlying page */}
+      <GlossySheet
+        src={underSrc}
+        alt="Underlying comic page"
+        gutterSide={gutterSide}
+        overlays={underOverlays}
+      />
+
+      {/* Soft cast shadow on uncovered page along the diagonal fold */}
       <div
-        className="absolute inset-y-2 rounded-sm"
+        className="pointer-events-none absolute inset-0 z-10"
         style={{
-          left: direction === 1 ? "25%" : "-28%",
-          right: direction === 1 ? "-28%" : "25%",
-          background:
-            direction === 1
-              ? "linear-gradient(90deg, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0) 100%)"
-              : "linear-gradient(270deg, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.12) 55%, rgba(0,0,0,0) 100%)",
-          filter: "blur(5px)",
+          clipPath: rightClip,
+          background: `linear-gradient(${
+            isLeftOrigin ? 270 - foldAngleDeg : 90 - foldAngleDeg
+          }deg, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.10) 14%, rgba(0,0,0,0) 34%)`,
         }}
       />
 
-      {/* Curved glossy white Champak paper back-flap */}
+      {/* Outgoing page clipped to the unpeeled portion */}
+      <div className="absolute inset-0 z-20" style={{ clipPath: leftClip }}>
+        <GlossySheet
+          src={topSrc}
+          alt="Curling comic page"
+          gutterSide={gutterSide}
+          overlays={topOverlays}
+        />
+      </div>
+
+      {/* Mathematically reflected curled corner flap floating above the page */}
       <div
-        className="relative w-full h-full overflow-hidden border-x border-black/15"
+        className="pointer-events-none absolute inset-0 z-30"
         style={{
-          background:
-            direction === 1
-              ? "linear-gradient(90deg, #d4d4d8 0%, #f4f4f5 18%, #ffffff 48%, #f4f4f5 78%, #d4d4d8 100%)"
-              : "linear-gradient(270deg, #d4d4d8 0%, #f4f4f5 18%, #ffffff 48%, #f4f4f5 78%, #d4d4d8 100%)",
-          boxShadow:
-            direction === 1
-              ? "-4px 0 12px rgba(0,0,0,0.18), 6px 0 18px rgba(0,0,0,0.22)"
-              : "4px 0 12px rgba(0,0,0,0.18), -6px 0 18px rgba(0,0,0,0.22)",
+          filter: isLeftOrigin
+            ? "drop-shadow(6px 4px 12px rgba(0, 0, 0, 0.36))"
+            : "drop-shadow(-6px 4px 12px rgba(0, 0, 0, 0.36))",
         }}
       >
-        {/* Subtle ink show-through on thin coated paper */}
-        {ghostSrc && (
-          <div className="absolute inset-0 opacity-[0.14] scale-x-[-1] overflow-hidden">
-            <Image
-              src={ghostSrc}
-              alt=""
-              fill
-              sizes="240px"
-              className="object-cover"
-            />
-          </div>
-        )}
-        {/* Bright cylindrical magazine highlight ridge */}
         <div
           className="absolute inset-0"
           style={{
-            background:
-              "linear-gradient(90deg, transparent 15%, rgba(255,255,255,0.75) 48%, rgba(255,255,255,0.15) 68%, transparent 100%)",
+            clipPath: rightClip,
+            transformOrigin: `${xBot}% 100%`,
+            transform: `rotate(${2 * foldAngleDeg}deg) scaleX(-1)`,
           }}
-        />
+        >
+          <div className="relative w-full h-full bg-[#f8f8fa]">
+            <div className="opacity-[0.22] w-full h-full">
+              <GlossySheet
+                src={topSrc}
+                alt=""
+                gutterSide={gutterSide}
+                overlays={topOverlays}
+              />
+            </div>
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `linear-gradient(${
+                  isLeftOrigin ? 270 - foldAngleDeg : 90 - foldAngleDeg
+                }deg, rgba(212,212,216,0.92) 0%, rgba(255,255,255,0.96) 10%, rgba(244,244,245,0.85) 35%, rgba(255,255,255,0.8) 100%)`,
+              }}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
 /**
- * Champak-inspired glossy magazine-paper comic book reader with
- * saddle-stitched center staples, coated specular sheen, paper rustle SFX,
- * and a real Kindle-style interactive drag & curl page turn.
+ * Distraction-free comic book reader with Kindle-style corner-curl page turns
+ * and glossy Champak coated magazine pages.
  */
 export default function ComicPreviewModal({
   issue,
+  isLocked = false,
+  countdown = null,
   initialStoryIdx,
   initialPage = 0,
   onClose,
@@ -321,39 +404,14 @@ export default function ComicPreviewModal({
   }, []);
 
   useEffect(() => {
-    if (!issue || stories.length === 0) return;
+    if (!issue || isLocked || stories.length === 0) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [issue, stories.length]);
-  const [paperSound, setPaperSound] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    try {
-      return localStorage.getItem("haris_lab_comic_paper_sound") !== "muted";
-    } catch {
-      return true;
-    }
-  });
+  }, [issue, isLocked, stories.length]);
 
-  const togglePaperSound = () => {
-    setPaperSound((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(
-          "haris_lab_comic_paper_sound",
-          next ? "on" : "muted"
-        );
-      } catch {
-        // Ignore storage errors
-      }
-      if (next) {
-        labAudio.playPaperFlip();
-      }
-      return next;
-    });
-  };
   const [activeCurl, setActiveCurl] = useState<ActiveCurl | null>(null);
 
   const rafRef = useRef<number | null>(null);
@@ -405,9 +463,7 @@ export default function ComicPreviewModal({
       if (sIdx === -1 && issue?.coverImage) {
         return {
           single: issue.coverImage,
-          singleLabel: `FRONT COVER • ${issue.title}`,
           right: issue.coverImage,
-          rightLabel: `FRONT COVER • ${issue.title}`,
         };
       }
       const st = stories[sIdx];
@@ -417,19 +473,9 @@ export default function ComicPreviewModal({
       return {
         left: st.pages[start],
         right: st.pages[start + 1],
-        leftLabel:
-          st.pageCaptions?.[start]?.label ??
-          `${st.storyNumber} • PAGE 0${start + 1}`,
-        rightLabel: st.pages[start + 1]
-          ? st.pageCaptions?.[start + 1]?.label ??
-            `${st.storyNumber} • PAGE 0${start + 2}`
-          : undefined,
         leftOverlays: st.pageOverlays?.[start],
         rightOverlays: st.pageOverlays?.[start + 1],
         single: st.pages[clamped],
-        singleLabel:
-          st.pageCaptions?.[clamped]?.label ??
-          `${st.storyNumber} • PAGE 0${clamped + 1}`,
         singleOverlays: st.pageOverlays?.[clamped],
       };
     },
@@ -540,19 +586,15 @@ export default function ComicPreviewModal({
   );
 
   const animateCurlTo = useCallback(
-    (curl: ActiveCurl, toProgress: 0 | 1, durationMs = 460) => {
+    (curl: ActiveCurl, toProgress: 0 | 1, durationMs = 880) => {
       cancelAnimation();
       const startProgress = curl.progress;
       const startTime = performance.now();
 
-      if (toProgress === 1 && paperSound) {
-        labAudio.playPaperFlip();
-      }
-
       const step = (now: number) => {
         const elapsed = now - startTime;
         const t = clamp(elapsed / durationMs, 0, 1);
-        const eased = easeOutCubic(t);
+        const eased = easeInOutCubic(t);
         const nextP = startProgress + (toProgress - startProgress) * eased;
 
         setActiveCurl({ ...curl, progress: nextP });
@@ -571,7 +613,7 @@ export default function ComicPreviewModal({
 
       rafRef.current = requestAnimationFrame(step);
     },
-    [cancelAnimation, paperSound]
+    [cancelAnimation]
   );
 
   const goPrev = useCallback(() => {
@@ -579,7 +621,7 @@ export default function ComicPreviewModal({
     const target = resolvePrevTarget();
     if (!target) return;
     const curl = buildCurl(-1, target.storyIdx, target.pageIdx, 0);
-    animateCurlTo(curl, 1, 460);
+    animateCurlTo(curl, 1, 880);
   }, [activeCurl, resolvePrevTarget, buildCurl, animateCurlTo]);
 
   const goNext = useCallback(() => {
@@ -587,10 +629,9 @@ export default function ComicPreviewModal({
     const target = resolveNextTarget();
     if (!target) return;
     const curl = buildCurl(1, target.storyIdx, target.pageIdx, 0);
-    animateCurlTo(curl, 1, 460);
+    animateCurlTo(curl, 1, 880);
   }, [activeCurl, resolveNextTarget, buildCurl, animateCurlTo]);
 
-  // Real-time Kindle-style pointer drag-to-curl
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (activeCurl) return;
     if (e.button !== 0) return;
@@ -624,7 +665,7 @@ export default function ComicPreviewModal({
       drag.curl = buildCurl(direction, target.storyIdx, target.pageIdx, 0);
     }
 
-    const p = clamp(Math.abs(dx) / (width * 0.55), 0.01, 0.96);
+    const p = clamp(Math.abs(dx) / (width * 0.55), 0.02, 0.96);
     drag.curl = { ...drag.curl, progress: p };
     setActiveCurl(drag.curl);
   };
@@ -636,12 +677,11 @@ export default function ComicPreviewModal({
 
     if (drag.moved && drag.curl) {
       const shouldComplete = drag.curl.progress >= 0.16;
-      animateCurlTo(drag.curl, shouldComplete ? 1 : 0, shouldComplete ? 340 : 220);
+      animateCurlTo(drag.curl, shouldComplete ? 1 : 0, shouldComplete ? 560 : 380);
       drag.curl = null;
       return;
     }
 
-    // Simple click / tap (left half = prev, right half = next)
     if (!drag.moved && stageRef.current) {
       const rect = stageRef.current.getBoundingClientRect();
       const relX = (e.clientX - rect.left) / rect.width;
@@ -651,9 +691,8 @@ export default function ComicPreviewModal({
         goPrev();
       } else if (relX > 0.58) {
         goNext();
-      } else {
-        // Center tap advances forward in single-page mode
-        if (viewMode === "single") goNext();
+      } else if (viewMode === "single") {
+        goNext();
       }
     }
   };
@@ -663,15 +702,23 @@ export default function ComicPreviewModal({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
-      } else if (e.key === "ArrowRight" && (isCoverView || hasLivePages)) {
+      } else if (
+        !isLocked &&
+        e.key === "ArrowRight" &&
+        (isCoverView || hasLivePages)
+      ) {
         goNext();
-      } else if (e.key === "ArrowLeft" && (isCoverView || hasLivePages)) {
+      } else if (
+        !isLocked &&
+        e.key === "ArrowLeft" &&
+        (isCoverView || hasLivePages)
+      ) {
         goPrev();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [issue, isCoverView, hasLivePages, viewMode, goNext, goPrev, onClose]);
+  }, [issue, isLocked, isCoverView, hasLivePages, goNext, goPrev, onClose]);
 
   if (!issue) return null;
 
@@ -680,183 +727,298 @@ export default function ComicPreviewModal({
   const currentSnap = getSpreadSnapshot(selectedStoryIdx, safePageIdx);
 
   const renderSingleCurl = (curl: ActiveCurl) => {
-    const p = curl.progress;
     const isForward = curl.direction === 1;
-    const bottomSweep = clamp(p * 116, 0, 100);
-    const topSweep = clamp(Math.max(0, p - 0.13) * 116, 0, 100);
-
-    const topEdge = isForward ? 100 - topSweep : bottomSweep;
-    const botEdge = isForward ? 100 - bottomSweep : topSweep;
-    const foldCenter = (topEdge + botEdge) / 2;
-
-    const topSrc = isForward ? curl.from.single : curl.to.single;
-    const topOverlays = isForward
-      ? curl.from.singleOverlays
-      : curl.to.singleOverlays;
-    const underSrc = isForward ? curl.to.single : curl.from.single;
-    const underOverlays = isForward
-      ? curl.to.singleOverlays
-      : curl.from.singleOverlays;
-
-    return (
-      <div className="relative select-none overflow-hidden">
-        <GlossySheet
-          src={underSrc}
-          alt="Underlying comic page"
+    if (isForward) {
+      return (
+        <KindleSheetCurl
+          topSrc={curl.from.single}
+          topOverlays={curl.from.singleOverlays}
+          underSrc={curl.to.single}
+          underOverlays={curl.to.singleOverlays}
+          progress={curl.progress}
+          fromCorner="bottom-right"
           gutterSide="left"
-          overlays={underOverlays}
         />
+      );
+    }
 
-        <div
-          className="pointer-events-none absolute inset-y-0 z-10"
-          style={{
-            left: `${clamp(foldCenter - 2, 0, 100)}%`,
-            width: "16%",
-            background:
-              "linear-gradient(90deg, rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.08) 55%, rgba(0,0,0,0) 100%)",
-          }}
-        />
-
-        <div
-          className="absolute inset-0 z-20"
-          style={{
-            clipPath: `polygon(0% 0%, ${topEdge}% 0%, ${botEdge}% 100%, 0% 100%)`,
-          }}
-        >
-          <GlossySheet
-            src={topSrc}
-            alt="Curling comic page"
-            gutterSide="left"
-            overlays={topOverlays}
-          />
-          <div
-            className="pointer-events-none absolute inset-y-0"
-            style={{
-              left: `${clamp(foldCenter - 9, 0, 100)}%`,
-              width: "10%",
-              background:
-                "linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.07) 55%, rgba(255,255,255,0.45) 100%)",
-            }}
-          />
-        </div>
-
-        <PaperCurlCylinder
-          foldPercent={foldCenter}
-          progress={p}
-          direction={curl.direction}
-          ghostSrc={topSrc}
-        />
-      </div>
+    // Backward curl: incoming page sweeps left-to-right across outgoing page
+    return (
+      <KindleSheetCurl
+        topSrc={curl.to.single}
+        topOverlays={curl.to.singleOverlays}
+        underSrc={curl.from.single}
+        underOverlays={curl.from.singleOverlays}
+        progress={1 - curl.progress}
+        fromCorner="bottom-left"
+        gutterSide="left"
+      />
     );
   };
 
   const renderSpreadCurl = (curl: ActiveCurl) => {
     const p = curl.progress;
     const isForward = curl.direction === 1;
-    const foldPercent = isForward ? (1 - p) * 100 : p * 100;
 
-    const rightPhase = isForward
-      ? clamp(p / 0.55, 0, 1)
-      : clamp((p - 0.45) / 0.55, 0, 1);
-    const leftPhase = isForward
-      ? clamp((p - 0.45) / 0.55, 0, 1)
-      : clamp(p / 0.55, 0, 1);
+    // Forward: Right half curls from bottom-right -> spine (0..0.52),
+    // then Left half unfolds from spine -> left edge (0.48..1.0).
+    // Backward: Left half curls from bottom-left -> spine (0..0.52),
+    // then Right half unfolds from spine -> right edge (0.48..1.0).
+    const p1 = clamp(p / 0.52, 0, 1);
+    const p2 = clamp((p - 0.48) / 0.52, 0, 1);
 
-    const rBot = isForward
-      ? clamp(100 - rightPhase * 112, 0, 100)
-      : clamp(rightPhase * 112, 0, 100);
-    const rTop = isForward
-      ? clamp(100 - Math.max(0, rightPhase - 0.12) * 112, 0, 100)
-      : clamp(Math.max(0, rightPhase - 0.12) * 112, 0, 100);
-
-    const lBot = isForward
-      ? clamp(100 - leftPhase * 112, 0, 100)
-      : clamp(leftPhase * 112, 0, 100);
-    const lTop = isForward
-      ? clamp(100 - Math.max(0, leftPhase - 0.12) * 112, 0, 100)
-      : clamp(Math.max(0, leftPhase - 0.12) * 112, 0, 100);
-
-    const underLeftSrc = isForward ? curl.from.left : curl.to.left;
-    const underLeftOverlays = isForward
-      ? curl.from.leftOverlays
-      : curl.to.leftOverlays;
-    const topLeftSrc = isForward ? curl.to.left : curl.from.left;
-    const topLeftOverlays = isForward
-      ? curl.to.leftOverlays
-      : curl.from.leftOverlays;
-
-    const underRightSrc = isForward ? curl.to.right : curl.from.right;
-    const underRightOverlays = isForward
-      ? curl.to.rightOverlays
-      : curl.from.rightOverlays;
-    const topRightSrc = isForward ? curl.from.right : curl.to.right;
-    const topRightOverlays = isForward
-      ? curl.from.rightOverlays
-      : curl.to.rightOverlays;
+    const leftProgress = isForward ? 1 - p2 : p1;
+    const rightProgress = isForward ? p1 : 1 - p2;
 
     return (
       <div className="grid grid-cols-2 relative bg-white overflow-hidden select-none">
+        {/* Center Saddle-Stitch Spine + Metallic Staples */}
         <div
-          className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-5 sm:w-7 z-30 comic-spine-crease pointer-events-none flex flex-col items-center justify-around py-12"
+          className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-5 sm:w-7 z-40 comic-spine-crease pointer-events-none flex flex-col items-center justify-around py-12"
           aria-hidden="true"
         >
           <span className="champak-staple" />
           <span className="champak-staple" />
         </div>
 
+        {/* LEFT PAGE */}
         <div className="relative border-r border-zinc-200 overflow-hidden">
-          <GlossySheet
-            src={underLeftSrc}
-            alt="Left page base"
-            gutterSide="right"
-            overlays={underLeftOverlays}
-          />
-          <div
-            className="absolute inset-0 z-10"
-            style={{
-              clipPath: `polygon(${lTop}% 0%, 100% 0%, 100% 100%, ${lBot}% 100%)`,
-            }}
-          >
+          {leftProgress <= 0 ? (
             <GlossySheet
-              src={topLeftSrc}
-              alt="Left page overlay"
+              src={isForward ? curl.to.left : curl.from.left}
+              alt="Left page"
               gutterSide="right"
-              overlays={topLeftOverlays}
+              overlays={
+                isForward ? curl.to.leftOverlays : curl.from.leftOverlays
+              }
             />
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden">
-          <GlossySheet
-            src={underRightSrc}
-            alt="Right page base"
-            gutterSide="left"
-            overlays={underRightOverlays}
-          />
-          <div
-            className="absolute inset-0 z-10"
-            style={{
-              clipPath: `polygon(0% 0%, ${rTop}% 0%, ${rBot}% 100%, 0% 100%)`,
-            }}
-          >
+          ) : leftProgress >= 1 ? (
             <GlossySheet
-              src={topRightSrc}
-              alt="Right page overlay"
-              gutterSide="left"
-              overlays={topRightOverlays}
+              src={isForward ? curl.from.left : curl.to.left}
+              alt="Left page"
+              gutterSide="right"
+              overlays={
+                isForward ? curl.from.leftOverlays : curl.to.leftOverlays
+              }
             />
-          </div>
+          ) : (
+            <KindleSheetCurl
+              topSrc={isForward ? curl.to.left : curl.from.left}
+              topOverlays={
+                isForward ? curl.to.leftOverlays : curl.from.leftOverlays
+              }
+              underSrc={isForward ? curl.from.left : curl.to.left}
+              underOverlays={
+                isForward ? curl.from.leftOverlays : curl.to.leftOverlays
+              }
+              progress={leftProgress}
+              fromCorner="bottom-left"
+              gutterSide="right"
+            />
+          )}
         </div>
 
-        <PaperCurlCylinder
-          foldPercent={foldPercent}
-          progress={p}
-          direction={curl.direction}
-          ghostSrc={isForward ? curl.from.right : curl.from.left}
-        />
+        {/* RIGHT PAGE */}
+        <div className="relative overflow-hidden">
+          {rightProgress <= 0 ? (
+            <GlossySheet
+              src={isForward ? curl.from.right : curl.to.right}
+              alt="Right page"
+              gutterSide="left"
+              overlays={
+                isForward ? curl.from.rightOverlays : curl.to.rightOverlays
+              }
+            />
+          ) : rightProgress >= 1 ? (
+            <GlossySheet
+              src={isForward ? curl.to.right : curl.from.right}
+              alt="Right page"
+              gutterSide="left"
+              overlays={
+                isForward ? curl.to.rightOverlays : curl.from.rightOverlays
+              }
+            />
+          ) : (
+            <KindleSheetCurl
+              topSrc={isForward ? curl.from.right : curl.to.right}
+              topOverlays={
+                isForward ? curl.from.rightOverlays : curl.to.rightOverlays
+              }
+              underSrc={isForward ? curl.to.right : curl.from.right}
+              underOverlays={
+                isForward ? curl.to.rightOverlays : curl.from.rightOverlays
+              }
+              progress={rightProgress}
+              fromCorner="bottom-right"
+              gutterSide="left"
+            />
+          )}
+        </div>
       </div>
     );
   };
+
+  const handleNotifyJump = () => {
+    onClose();
+    setTimeout(() => {
+      const el = document.getElementById("subscribe");
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    }, 80);
+  };
+
+  // Launch Teaser Modal while book is locked before its releaseDate
+  if (isLocked) {
+    return (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md"
+        onClick={onClose}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="comic-locked-title"
+      >
+        <div
+          className="w-full max-w-4xl max-h-[92vh] overflow-y-auto comic-panel bg-[#FBF5E6] p-4 sm:p-7 relative"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b-[3px] border-[#141414]">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="px-2.5 py-0.5 border-2 border-[#141414] bg-[#FACC15] comic-mono text-[11px] font-bold uppercase inline-flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  <span>RELEASES JANUARY 3, 2027</span>
+                </span>
+                <span className="px-2.5 py-0.5 border-2 border-[#141414] bg-[#FFFDF7] comic-mono text-[11px] font-bold uppercase">
+                  BOOK {issue.issueNumber} • {issue.pageCount}
+                </span>
+              </div>
+
+              <h2
+                id="comic-locked-title"
+                className="comic-title text-2xl sm:text-4xl text-[#141414] leading-none"
+              >
+                {issue.title}
+              </h2>
+              <p className="comic-mono text-xs text-[#52525b] mt-1">
+                Get ready for launch—full book opens for reading on January 3!
+              </p>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="comic-btn bg-[#FFFDF7] hover:bg-[#FEE2E2] p-2 text-[#141414] cursor-pointer"
+              aria-label="Close launch preview"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 py-5 items-start">
+            {/* Glossy Front Cover Preview */}
+            {issue.coverImage && (
+              <div className="md:col-span-5">
+                <div className="comic-book-binding relative overflow-hidden max-w-[280px] mx-auto">
+                  <GlossySheet
+                    src={issue.coverImage}
+                    alt={`${issue.title} front cover preview`}
+                    gutterSide="left"
+                  />
+                  <div className="absolute top-3 left-3 z-30 px-2.5 py-1 bg-[#141414] text-[#FACC15] border-2 border-[#FACC15] comic-mono text-[10px] font-bold uppercase flex items-center gap-1 shadow-md">
+                    <Lock className="w-3 h-3" />
+                    <span>JAN 3 LAUNCH</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Launch Countdown & Story Lineup Teaser */}
+            <div className={`${issue.coverImage ? "md:col-span-7" : "md:col-span-12"} space-y-4`}>
+              <div className="comic-caption-box px-4 py-3">
+                <p className="comic-typewriter text-xs sm:text-sm text-[#141414] leading-relaxed">
+                  <strong>BE READY FOR LAUNCH:</strong> {issue.title} unlocks automatically on{" "}
+                  <strong>January 3, 2027</strong>. Inside wait 3 complete stories across 12 glossy pages.
+                </p>
+              </div>
+
+              {countdown && (
+                <div className="border-[2.5px] border-[#141414] bg-[#141414] p-3.5 text-[#FFFDF7]">
+                  <div className="flex items-center gap-1.5 comic-mono text-[10px] font-bold uppercase text-[#FACC15] mb-2">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>COUNTDOWN TO UNLOCK</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 text-center">
+                    {[
+                      { label: "DAYS", val: countdown.days },
+                      { label: "HRS", val: countdown.hours },
+                      { label: "MINS", val: countdown.minutes },
+                      { label: "SECS", val: countdown.seconds },
+                    ].map((unit) => (
+                      <div
+                        key={unit.label}
+                        className="bg-[#FFFDF7] text-[#141414] border-2 border-[#141414] py-2"
+                      >
+                        <span className="comic-title text-xl sm:text-2xl block leading-none">
+                          {String(unit.val).padStart(2, "0")}
+                        </span>
+                        <span className="comic-mono text-[9px] font-bold text-[#52525b]">
+                          {unit.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {stories.length > 0 && (
+                <div className="space-y-2">
+                  <span className="comic-mono text-[11px] font-bold uppercase text-[#141414] block">
+                    Sneak Peek — 3 Stories Inside:
+                  </span>
+                  {stories.map((story) => (
+                    <div
+                      key={story.id}
+                      className="border-2 border-[#141414] bg-[#FFFDF7] px-3.5 py-2.5 flex items-start justify-between gap-3"
+                    >
+                      <div>
+                        <span className="comic-mono text-[10px] font-bold text-[#E11D48] block">
+                          {story.storyNumber}
+                        </span>
+                        <h3 className="comic-title text-base text-[#141414]">
+                          {story.title}
+                        </h3>
+                        <p className="text-xs text-[#3f3f46] leading-snug mt-0.5">
+                          {story.summary}
+                        </p>
+                      </div>
+                      <Lock className="w-4 h-4 text-[#52525b] shrink-0 mt-1" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t-[3px] border-[#141414]">
+            <button
+              type="button"
+              onClick={handleNotifyJump}
+              className="comic-btn inline-flex items-center gap-2 px-5 py-2.5 bg-[#E11D48] text-[#FFFDF7] comic-title text-sm tracking-wide cursor-pointer"
+            >
+              <Mail className="w-4 h-4" />
+              <span>Notify Me on Launch Day</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="comic-btn px-4 py-2 bg-[#141414] text-[#FFFDF7] comic-title text-sm tracking-wide cursor-pointer"
+            >
+              Close Preview
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Full-screen distraction-free book reading mode for live comic books
   if (stories.length > 0) {
@@ -869,7 +1031,7 @@ export default function ComicPreviewModal({
         aria-modal="true"
         aria-label={issue.title}
       >
-        {/* Minimal Back Button (only primary navigation on screen) */}
+        {/* Minimal Back Button (only control on screen) */}
         <button
           type="button"
           onClick={() => {
@@ -882,22 +1044,6 @@ export default function ComicPreviewModal({
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
-        </button>
-
-        {/* Quiet Paper-Flip Sound Mute Toggle */}
-        <button
-          type="button"
-          onClick={togglePaperSound}
-          aria-pressed={paperSound}
-          className="fixed top-3.5 right-3.5 sm:top-5 sm:right-5 z-50 p-2.5 rounded-full bg-black/60 hover:bg-black/85 text-white/90 border border-white/20 backdrop-blur-md transition cursor-pointer shadow-lg"
-          title={paperSound ? "Mute page flip sound" : "Unmute page flip sound"}
-          aria-label={paperSound ? "Mute page flip sound" : "Unmute page flip sound"}
-        >
-          {paperSound ? (
-            <Volume2 className="w-4 h-4" />
-          ) : (
-            <VolumeX className="w-4 h-4 text-white/50" />
-          )}
         </button>
 
         {/* Centered Comic Book Only */}
@@ -915,27 +1061,9 @@ export default function ComicPreviewModal({
           <div className="comic-book-binding relative overflow-hidden">
             {activeCurl ? (
               activeCurl.mode === "spread" ? (
-                renderSpreadCurl({
-                  ...activeCurl,
-                  from: {
-                    ...activeCurl.from,
-                    leftLabel: undefined,
-                    rightLabel: undefined,
-                    singleLabel: undefined,
-                  },
-                  to: {
-                    ...activeCurl.to,
-                    leftLabel: undefined,
-                    rightLabel: undefined,
-                    singleLabel: undefined,
-                  },
-                })
+                renderSpreadCurl(activeCurl)
               ) : (
-                renderSingleCurl({
-                  ...activeCurl,
-                  from: { ...activeCurl.from, singleLabel: undefined },
-                  to: { ...activeCurl.to, singleLabel: undefined },
-                })
+                renderSingleCurl(activeCurl)
               )
             ) : isCoverView && issue.coverImage ? (
               <div className="relative group">
@@ -1005,10 +1133,7 @@ export default function ComicPreviewModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md"
-      onClick={() => {
-        labAudio.playBlip(420);
-        onClose();
-      }}
+      onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="comic-modal-title"
@@ -1046,10 +1171,7 @@ export default function ComicPreviewModal({
           </div>
 
           <button
-            onClick={() => {
-              labAudio.playBlip(420);
-              onClose();
-            }}
+            onClick={onClose}
             className="comic-btn bg-[#FFFDF7] hover:bg-[#FEE2E2] p-2 text-[#141414] cursor-pointer"
             aria-label="Close issue preview"
           >
@@ -1129,10 +1251,7 @@ export default function ComicPreviewModal({
 
         <div className="flex items-center justify-end pt-4 border-t-[3px] border-[#141414]">
           <button
-            onClick={() => {
-              labAudio.playBlip(520);
-              onClose();
-            }}
+            onClick={onClose}
             className="comic-btn px-4 py-2 bg-[#141414] text-[#FFFDF7] comic-title text-sm tracking-wide cursor-pointer"
           >
             Back to Rack

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import {
@@ -10,6 +10,7 @@ import {
   Download,
   Eye,
   Layers,
+  Lock,
   Mail,
   PenTool,
   Search,
@@ -24,6 +25,8 @@ import {
   PRODUCTION_PIPELINE,
   ComicGenre,
   ComicIssue,
+  getReleaseCountdown,
+  isIssueLocked,
 } from "@/data/comics";
 import ComicCoverArt from "@/components/comics/ComicCoverArt";
 import ComicPreviewModal from "@/components/comics/ComicPreviewModal";
@@ -46,6 +49,20 @@ export default function ComicsPage() {
     undefined
   );
   const [initialReaderPage, setInitialReaderPage] = useState<number>(0);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const initialTick = setTimeout(() => {
+      setNowMs(Date.now());
+    }, 0);
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => {
+      clearTimeout(initialTick);
+      clearInterval(timer);
+    };
+  }, []);
 
   const openIssueReader = (
     issue: ComicIssue,
@@ -81,6 +98,8 @@ export default function ComicsPage() {
   };
 
   const featuredIssue = COMICS_CATALOGUE[0];
+  const featuredLocked = isIssueLocked(featuredIssue, nowMs);
+  const featuredCountdown = getReleaseCountdown(featuredIssue.releaseDate, nowMs);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -216,8 +235,17 @@ export default function ComicsPage() {
                     }}
                     className="comic-btn inline-flex items-center gap-2 px-5 py-2.5 bg-[#FFFDF7] text-[#141414] comic-title text-sm tracking-wide cursor-pointer"
                   >
-                    <BookOpen className="w-4 h-4 text-[#2563EB]" />
-                    <span>Flip Open From Cover →</span>
+                    {featuredLocked ? (
+                      <>
+                        <Lock className="w-4 h-4 text-[#E11D48]" />
+                        <span>Preview Launch Teaser (Jan 3)</span>
+                      </>
+                    ) : (
+                      <>
+                        <BookOpen className="w-4 h-4 text-[#2563EB]" />
+                        <span>Flip Open From Cover →</span>
+                      </>
+                    )}
                   </button>
 
                   <a
@@ -236,10 +264,10 @@ export default function ComicsPage() {
                 <div className="border-[3px] border-[#141414] bg-[#E0F2FE] p-4 sm:p-5 shadow-[6px_6px_0px_#141414] relative">
                   <div className="flex items-center justify-between mb-3">
                     <span className="px-2.5 py-0.5 bg-[#141414] text-[#FACC15] comic-mono text-[10px] font-bold uppercase">
-                      NOW READING • BOOK #01
+                      {featuredLocked ? "LOCKED • BOOK #01" : "NOW READING • BOOK #01"}
                     </span>
                     <span className="comic-title text-base text-[#E11D48] comic-sfx-tag">
-                      ALL 3 LIVE!
+                      {featuredLocked ? "JAN 3 LAUNCH!" : "ALL 3 LIVE!"}
                     </span>
                   </div>
 
@@ -252,23 +280,58 @@ export default function ComicsPage() {
                           openIssueReader(featuredIssue, 0);
                         }}
                         className="w-full text-left cursor-pointer group"
-                        aria-label="Open The Sunday Chronicle reader"
+                        aria-label={
+                          featuredLocked
+                            ? "Preview The Sunday Chronicle launch teaser"
+                            : "Open The Sunday Chronicle reader"
+                        }
                       >
-                        <ComicCoverArt issue={featuredIssue} />
+                        <ComicCoverArt
+                          issue={featuredIssue}
+                          isLocked={featuredLocked}
+                        />
                       </button>
                     </div>
                     <div className="col-span-7 space-y-3">
                       <div className="comic-speech-bubble p-3">
                         <p className="comic-hand text-lg font-bold leading-tight text-[#141414]">
-                          &ldquo;Stories 1, 2 &amp; 3 are inside Book #01—flip open the cover!&rdquo;
+                          {featuredLocked
+                            ? "\u201CBe ready! Book #01 unlocks for reading on January 3\u2014peek at the preview!\u201D"
+                            : "\u201CStories 1, 2 & 3 are inside Book #01\u2014flip open the cover!\u201D"}
                         </p>
                       </div>
-                      <div className="pt-2">
+
+                      {featuredLocked && featuredCountdown && (
+                        <div className="grid grid-cols-4 gap-1.5 text-center pt-1">
+                          {[
+                            { label: "D", val: featuredCountdown.days },
+                            { label: "H", val: featuredCountdown.hours },
+                            { label: "M", val: featuredCountdown.minutes },
+                            { label: "S", val: featuredCountdown.seconds },
+                          ].map((unit) => (
+                            <div
+                              key={unit.label}
+                              className="border-2 border-[#141414] bg-[#FFFDF7] py-1 shadow-[2px_2px_0px_#141414]"
+                            >
+                              <span className="comic-title text-sm text-[#141414] block leading-none">
+                                {String(unit.val).padStart(2, "0")}
+                              </span>
+                              <span className="comic-mono text-[8px] font-bold text-[#52525b]">
+                                {unit.label}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="pt-1">
                         <h2 className="comic-title text-lg text-[#141414] leading-tight">
                           {featuredIssue.title}
                         </h2>
                         <p className="comic-mono text-[11px] text-[#3f3f46] mt-1">
-                          {featuredIssue.series} • {featuredIssue.statusLabel}
+                          {featuredLocked
+                            ? "Releases January 3, 2027 • 3 Stories"
+                            : `${featuredIssue.series} • All 3 Stories Live`}
                         </p>
                       </div>
                     </div>
@@ -375,7 +438,9 @@ export default function ComicsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {filteredIssues.map((issue) => (
+              {filteredIssues.map((issue) => {
+                const locked = isIssueLocked(issue, nowMs);
+                return (
                 <article
                   key={issue.id}
                   className="comic-panel comic-panel-hover p-4 flex flex-col justify-between bg-[#FFFDF7]"
@@ -391,14 +456,18 @@ export default function ComicsPage() {
                       aria-label={`Open ${issue.title}`}
                     >
                       <div className="transition-transform duration-150 group-hover:scale-[1.01]">
-                        <ComicCoverArt issue={issue} />
+                        <ComicCoverArt issue={issue} isLocked={locked} />
                       </div>
                     </button>
 
                     <div className="mt-4 space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="px-2 py-0.5 bg-[#FEF08A] border-2 border-[#141414] comic-mono text-[10px] font-bold uppercase">
-                          {issue.statusLabel}
+                          {locked
+                            ? "Releases Jan 3"
+                            : issue.status === "available"
+                              ? "All 3 Stories Live"
+                              : issue.statusLabel}
                         </span>
                         <span className="comic-mono text-[10px] font-bold text-[#52525b]">
                           {issue.issueNumber}
@@ -426,13 +495,21 @@ export default function ComicsPage() {
                       }}
                       className="comic-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#FACC15] hover:bg-[#FDE047] text-[#141414] comic-mono text-xs font-bold cursor-pointer"
                     >
-                      <Eye className="w-3.5 h-3.5" />
+                      {locked ? (
+                        <Lock className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
                       <span>
-                        {issue.status === "available" ? "Read Book #01" : "Preview Strip"}
+                        {locked
+                          ? "Preview Teaser (Jan 3)"
+                          : issue.status === "available"
+                            ? "Read Book #01"
+                            : "Preview Strip"}
                       </span>
                     </button>
 
-                    {issue.pdfUrl && (
+                    {!locked && issue.pdfUrl && (
                       <a
                         href={issue.pdfUrl}
                         download
@@ -446,7 +523,8 @@ export default function ComicsPage() {
                     )}
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -716,6 +794,12 @@ export default function ComicsPage() {
       <ComicPreviewModal
         key={activePreview ? `${activePreview.id}-${initialReaderStory}-${initialReaderPage}` : "closed"}
         issue={activePreview}
+        isLocked={activePreview ? isIssueLocked(activePreview, nowMs) : false}
+        countdown={
+          activePreview
+            ? getReleaseCountdown(activePreview.releaseDate, nowMs)
+            : null
+        }
         initialStoryIdx={initialReaderStory}
         initialPage={initialReaderPage}
         onClose={() => setActivePreview(null)}

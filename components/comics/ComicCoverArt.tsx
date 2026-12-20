@@ -2,10 +2,12 @@
 
 import React from "react";
 import Image from "next/image";
+import { Lock } from "lucide-react";
 import { ComicIssue } from "@/data/comics";
 
 interface ComicCoverArtProps {
   issue: ComicIssue;
+  isLocked?: boolean;
 }
 
 /**
@@ -13,7 +15,10 @@ interface ComicCoverArtProps {
  * optional live cover image (for published stories), halftone fallback SVG,
  * starburst badge, and barcode footer.
  */
-export default function ComicCoverArt({ issue }: ComicCoverArtProps) {
+export default function ComicCoverArt({
+  issue,
+  isLocked = false,
+}: ComicCoverArtProps) {
   const { bg, accent, burst } = issue.coverColors;
 
   return (
@@ -133,15 +138,24 @@ export default function ComicCoverArt({ issue }: ComicCoverArtProps) {
 
         {/* Starburst Status Badge */}
         <div
-          className="absolute top-3 right-3 z-20 px-2.5 py-1 border-2 border-[#141414] shadow-[2px_2px_0px_#141414] rotate-6"
-          style={{ backgroundColor: issue.status === "available" ? "#FACC15" : burst }}
+          className="absolute top-3 right-3 z-20 px-2.5 py-1 border-2 border-[#141414] shadow-[2px_2px_0px_#141414] rotate-6 flex items-center gap-1"
+          style={{
+            backgroundColor: isLocked
+              ? "#FACC15"
+              : issue.status === "available"
+                ? "#4ADE80"
+                : burst,
+          }}
         >
+          {isLocked && <Lock className="w-2.5 h-2.5 text-[#141414]" />}
           <span className="comic-title text-[10px] tracking-wide text-[#141414] block leading-none">
-            {issue.status === "available"
-              ? issue.stories
-                ? `${issue.stories.filter((s) => s.status === "live").length}/${issue.stories.length} LIVE!`
-                : "OUT NOW!"
-              : "PREVIEW"}
+            {isLocked
+              ? "JAN 3 LAUNCH"
+              : issue.status === "available"
+                ? issue.stories
+                  ? `${issue.stories.filter((s) => s.status === "live").length}/${issue.stories.length} LIVE!`
+                  : "OUT NOW!"
+                : "PREVIEW"}
           </span>
         </div>
 

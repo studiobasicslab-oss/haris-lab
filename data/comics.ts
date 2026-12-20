@@ -61,8 +61,41 @@ export interface ComicIssue {
   };
   /** Set pdfUrl when a finished PDF file is placed in /public/comics/ */
   pdfUrl?: string;
+  /** Optional ISO timestamp; while now < releaseDate, full pages stay locked */
+  releaseDate?: string;
   stories?: ComicStory[];
   previewPanels: ComicPanel[];
+}
+
+export interface ReleaseCountdown {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+export function isIssueLocked(issue: ComicIssue, nowMs: number | null): boolean {
+  if (!issue.releaseDate) return false;
+  const releaseMs = Date.parse(issue.releaseDate);
+  if (Number.isNaN(releaseMs)) return false;
+  if (nowMs === null) return true;
+  return nowMs < releaseMs;
+}
+
+export function getReleaseCountdown(
+  releaseDate: string | undefined,
+  nowMs: number | null
+): ReleaseCountdown | null {
+  if (!releaseDate || nowMs === null) return null;
+  const releaseMs = Date.parse(releaseDate);
+  if (Number.isNaN(releaseMs)) return null;
+  const diff = Math.max(0, releaseMs - nowMs);
+  return {
+    days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+    hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+    minutes: Math.floor((diff / (1000 * 60)) % 60),
+    seconds: Math.floor((diff / 1000) % 60),
+  };
 }
 
 export interface ComicSeriesShelf {
@@ -93,13 +126,14 @@ export const COMICS_CATALOGUE: ComicIssue[] = [
     id: "the-sunday-chronicle",
     issueNumber: "#01",
     title: "The Sunday Chronicle",
-    subtitle: "Book #01 · 3-Story Anthology (10 Pages Live)",
+    subtitle: "Book #01 · Complete 3-Story Anthology",
     series: "Atelier Anthology",
     genre: "Sci-Fi & Cosmic",
     status: "available",
-    statusLabel: "3 Stories • Story 3 Preview",
-    releaseWindow: "Book #01 · Stories 1–3 Live",
-    pageCount: "3/3 Stories (10 Pages Live)",
+    statusLabel: "Launching Jan 3",
+    releaseWindow: "Releases January 3, 2027",
+    releaseDate: "2027-01-03T00:00:00+05:30",
+    pageCount: "3 Stories • 12 Pages",
     format: "Digital Comic Book · 3 Stories",
     coverImage: "/comics/the-sunday-chronicle/cover.jpg",
     synopsis:
@@ -144,97 +178,16 @@ export const COMICS_CATALOGUE: ComicIssue[] = [
       {
         id: "sunday-chronicle-story-3",
         storyNumber: "STORY 03",
-        weekLabel: "WEEK 3 • PAGES 1 & 4 LIVE",
+        weekLabel: "WEEK 3 • LIVE NOW",
         title: "The Lion-Makers",
         status: "live",
         summary:
-          "Three proud scholars set out to reassemble and awaken a lion's bones beneath an ancient banyan tree—while their practical companion Subuddhi warns them too late. (Pages 1 & 4 illustrated; Pages 2 & 3 pending image quota reset.)",
+          "Three proud scholars set out to reassemble and awaken a lion's bones beneath an ancient banyan tree—while their practical companion Subuddhi warns them too late.",
         pages: [
           "/comics/the-sunday-chronicle/story-3/page-01.jpg",
+          "/comics/the-sunday-chronicle/story-3/page-02.jpg",
+          "/comics/the-sunday-chronicle/story-3/page-03.jpg",
           "/comics/the-sunday-chronicle/story-3/page-04.jpg",
-        ],
-        pageCaptions: [
-          {
-            label: "PAGE 01 — THE BOAST & THE BONES",
-            text: "Scholar 1: \"Mastery of the sacred texts is the highest power in the world.\" — Subuddhi: \"Perhaps. Still, knowing how to read a trail keeps you from walking into a ditch.\"",
-          },
-          {
-            label: "PAGE 04 — THE AWAKENING & THE MORAL",
-            text: "ROOOOOAAAR! Book learning without judgment is a sharp blade held backward. Wisdom is knowing what to build—and when to step back.",
-          },
-        ],
-        pageOverlays: [
-          // Page 1 — The Boast & The Bones
-          [
-            {
-              type: "caption",
-              text: "Beneath an ancient banyan tree, three proud scholars walked with their quiet friend Subuddhi.",
-              top: "5.5%",
-              left: "6.5%",
-              maxWidth: "36%",
-            },
-            {
-              type: "speech",
-              speaker: "Scholar 1",
-              text: "Mastery of the sacred texts is the highest power. Without learning, one is barely human.",
-              top: "35.5%",
-              left: "6%",
-              maxWidth: "24%",
-              tail: "bottom-left",
-            },
-            {
-              type: "speech",
-              speaker: "Subuddhi",
-              text: "Perhaps. Still, knowing how to read a trail keeps you from walking into a ditch.",
-              top: "35.5%",
-              left: "30.5%",
-              maxWidth: "18%",
-              tail: "bottom-right",
-            },
-            {
-              type: "speech",
-              speaker: "Scholar 2",
-              text: "Look there. The skeleton of a great beast.",
-              top: "36%",
-              left: "68.5%",
-              maxWidth: "24.5%",
-              tail: "bottom-left",
-            },
-            {
-              type: "speech",
-              speaker: "Scholar 1",
-              text: "A fine test of our craft. Watch how effortlessly I bring order to these bones.",
-              top: "67.5%",
-              left: "52%",
-              maxWidth: "36%",
-              tail: "bottom-left",
-            },
-          ],
-          // Page 4 — The Awakening & The Moral
-          [
-            {
-              type: "sfx",
-              text: "ROOOOOAAAR!",
-              top: "8.5%",
-              left: "60%",
-              maxWidth: "32%",
-              rotateDeg: -7,
-            },
-            {
-              type: "caption",
-              text: "From high in the banyan branches, Subuddhi watched as the awakened beast lunged.",
-              top: "35.5%",
-              left: "56%",
-              maxWidth: "36%",
-            },
-            {
-              type: "caption",
-              text: "Book learning without judgment is a sharp blade held backward. Wisdom is knowing what to build—and when to step back.",
-              top: "81.5%",
-              left: "52%",
-              maxWidth: "41%",
-            },
-          ],
         ],
       },
     ],
