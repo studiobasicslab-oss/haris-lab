@@ -14,11 +14,28 @@ export interface LabPortal {
   fileSize?: string;
   pageCount?: number | string;
   accentColor: string;
-  iconType: "game" | "tool" | "youtube" | "pinterest" | "instagram" | "goodreads" | "cooking" | "terminal" | "observatory" | "pdf" | "comic";
+  iconType: "game" | "tool" | "youtube" | "pinterest" | "instagram" | "goodreads" | "cooking" | "terminal" | "observatory" | "pdf" | "comic" | "atlas";
   meta: string;
 }
 
 export const LAB_PORTALS: LabPortal[] = [
+  // --- -0.4 THE NUTRIENT ATLAS (INTERACTIVE FIELD GUIDE) ---
+  {
+    id: "nutrient-atlas",
+    title: "The Nutrient Atlas",
+    category: "curiosities",
+    categoryLabel: "Apothecary Field Guide",
+    badge: "Interactive Atlas",
+    destinationType: "Internal Webapp",
+    description: "A warm parchment field guide to 11 essential vitamins and 7 minerals — complete with Indian & global everyday foods, diet toggles, absorption tips, a random food picker, and print-ready PDF sheets.",
+    actionText: "Open Nutrient Atlas",
+    href: "/nutrient-atlas",
+    isInternal: true,
+    accentColor: "#B08D57",
+    iconType: "atlas",
+    meta: "haris-lab/nutrient-atlas • Printable",
+  },
+
   // --- -0.35 2027 LIFE ADVENTURE JOURNAL (PRINTABLE PDF EDITION) ---
   {
     id: "planner-2027-pdf",

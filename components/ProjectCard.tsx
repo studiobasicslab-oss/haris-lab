@@ -14,6 +14,7 @@ import {
   Download,
   Eye,
   Zap,
+  Compass,
 } from "lucide-react";
 import { YoutubeIcon, InstagramIcon, PinterestIcon } from "./BrandIcons";
 import { LabPortal } from "../data/labCatalogue";
@@ -78,6 +79,8 @@ export default function ProjectCard({ portal }: ProjectCardProps) {
         return <FileText className="w-5 h-5 text-amber-400" />;
       case "comic":
         return <Zap className="w-5 h-5 text-rose-500" />;
+      case "atlas":
+        return <Compass className="w-5 h-5 text-[#B08D57]" />;
       default:
         return <Sparkles className="w-5 h-5 text-[var(--accent)]" />;
     }
